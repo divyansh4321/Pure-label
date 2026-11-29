@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ScoreDial } from "@/components/ScoreDial";
 import { Reveal } from "@/components/Reveal";
-import { IntroLoader } from "@/components/IntroLoader";
 import heroImage from "@/assets/hero-scan.jpg";
 import { FLAGS, STEPS, TESTIMONIALS } from "@/lib/home-content";
 
@@ -42,7 +41,6 @@ export const Route = createFileRoute("/")({
 function Index() {
   return (
     <>
-      <IntroLoader />
       <section className="border-b border-border">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 lg:grid-cols-2 lg:py-24">
           <div>

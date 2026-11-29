@@ -3,6 +3,7 @@ import {
   Outlet,
   Link,
   createRootRouteWithContext,
+  useLocation,
   useRouter,
   HeadContent,
   Scripts,
@@ -11,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { IntroLoader } from "@/components/IntroLoader";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/auth";
@@ -130,15 +132,25 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useLocation({ select: (l) => l.pathname });
 
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        {/* The intro veil lives outside the page-transition wrapper: the
+            wrapper's transform would otherwise become the veil's fixed
+            positioning context and break its layout. */}
+        {pathname === "/" && <IntroLoader />}
         <div className="flex min-h-screen flex-col">
           <SiteHeader />
           <main className="flex-1">
+            {/* Keyed by pathname so every navigation remounts the wrapper
+                and replays the page-opening animation. Header and footer
+                stay outside it and remain perfectly still. */}
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-            <Outlet />
+            <div key={pathname} className="animate-page-in">
+              <Outlet />
+            </div>
           </main>
           <SiteFooter />
         </div>
