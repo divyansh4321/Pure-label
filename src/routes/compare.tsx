@@ -1,0 +1,597 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  Barcode,
+  Check,
+  Info,
+  Loader2,
+  Scale,
+  Search,
+  Trophy,
+  X,
+} from "lucide-react";
+import { ScoreDial } from "@/components/ScoreDial";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { analyze, type ProductData } from "@/lib/analysis";
+import { compareProducts, type CompareRow } from "@/lib/compare";
+import { fetchProduct, ProductNotFound, searchProducts } from "@/lib/openfoodfacts";
+import { useProfile, type HealthProfile } from "@/lib/profile";
+
+type CompareSearch = { a: string; b: string };
+
+export const Route = createFileRoute("/compare")({
+  validateSearch: (search: Record<string, unknown>): CompareSearch => ({
+    a: typeof search["a"] === "string" ? search["a"].trim().slice(0, 24) : "",
+    b: typeof search["b"] === "string" ? search["b"].trim().slice(0, 24) : "",
+  }),
+  head: () => ({
+    meta: [
+      { title: "Compare products head to head — PureLabel" },
+      {
+        name: "description",
+        content:
+          "Pick any two packaged foods and see them compared side by side — safety score, sugar, salt, additives, processing and your own health profile — with a clear winner.",
+      },
+      { property: "og:title", content: "Compare products — PureLabel" },
+      {
+        property: "og:description",
+        content: "Two products, one winner: a head-to-head safety and nutrition comparison.",
+      },
+    ],
+  }),
+  component: ComparePage,
+});
+
+type Side = "a" | "b";
+
+function errorMessage(err: unknown, code: string): string {
+  if (err instanceof ProductNotFound) return `No product found for barcode ${code}. Check the number and try again.`;
+  return "Could not reach Open Food Facts to look that up. Check your connection and try again.";
+}
+
+/* ------------------------------------------------------------------ */
+/*  Product picker slot                                                */
+/* ------------------------------------------------------------------ */
+
+function ProductSlot({
+  sideLabel,
+  product,
+  loading,
+  loadError,
+  profile,
+  onSelect,
+  onClear,
+}: {
+  sideLabel: string;
+  product: ProductData | null;
+  loading: boolean;
+  loadError: string | null;
+  profile: HealthProfile;
+  onSelect: (p: ProductData) => void;
+  onClear: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [debounced, setDebounced] = useState("");
+  const [open, setOpen] = useState(false);
+  const [barcode, setBarcode] = useState("");
+  const [barcodeBusy, setBarcodeBusy] = useState(false);
+  const [barcodeError, setBarcodeError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(query.trim()), 300);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  const search = useQuery({
+    queryKey: ["compare-search", debounced],
+    queryFn: () => searchProducts(debounced),
+    enabled: debounced.length > 1,
+    retry: false,
+  });
+
+  async function loadBarcode() {
+    const code = barcode.trim();
+    if (!code) return;
+    setBarcodeBusy(true);
+    setBarcodeError(null);
+    try {
+      const p = await fetchProduct(code);
+      setBarcode("");
+      onSelect(p);
+    } catch (err) {
+      setBarcodeError(errorMessage(err, code));
+    } finally {
+      setBarcodeBusy(false);
+    }
+  }
+
+  if (loading && !product) {
+    return (
+      <Card className="animate-pop-in">
+        <CardContent className="flex min-h-64 flex-col items-center justify-center gap-3 py-8 text-center">
+          <Loader2 className="size-6 animate-spin text-muted-foreground" />
+          <p className="text-sm text-muted-foreground">Loading {sideLabel.toLowerCase()}…</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (product) {
+    return (
+      <Card className="animate-pop-in overflow-hidden">
+        <CardContent className="relative py-6">
+          <div className="flex items-center justify-between">
+            <p className="text-eyebrow text-muted-foreground">{sideLabel}</p>
+            <Button variant="ghost" size="sm" onClick={onClear} className="hover-press -mr-2 h-8 gap-1 text-xs">
+              <X className="size-3.5" /> Change
+            </Button>
+          </div>
+          {product.imageUrl ? (
+            <img
+              src={product.imageUrl}
+              alt={product.name}
+              loading="lazy"
+              className="mx-auto mt-2 h-44 w-full max-w-56 object-contain"
+            />
+          ) : (
+            <div className="mx-auto mt-2 grid h-44 w-full max-w-56 place-items-center rounded-xl border border-dashed border-border text-xs text-muted-foreground">
+              No image available
+            </div>
+          )}
+          <p className="mt-4 text-center text-eyebrow text-muted-foreground">{product.brand || "Unknown brand"}</p>
+          <p className="mt-1 text-center font-display text-lg leading-snug font-semibold">{product.name}</p>
+          {product.quantity && (
+            <p className="mt-2 text-center">
+              <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                {product.quantity}
+              </span>
+            </p>
+          )}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="animate-pop-in">
+      <CardContent className="space-y-4 py-5">
+        <p className="text-eyebrow text-muted-foreground">{sideLabel}</p>
+
+        {loadError && (
+          <p className="flex items-start gap-2 rounded-lg border border-warn/50 bg-warn/10 p-3 text-sm">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warn" />
+            <span>{loadError}</span>
+          </p>
+        )}
+
+        <div
+          className="relative"
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false);
+          }}
+        >
+          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            placeholder="Search by name or brand…"
+            className="pl-9"
+            aria-label={`Search for ${sideLabel.toLowerCase()}`}
+          />
+          {open && debounced.length > 1 && (
+            <div className="absolute inset-x-0 top-full z-20 mt-1.5 overflow-hidden rounded-xl border border-border bg-card shadow-xl">
+              {search.isPending ? (
+                <p className="flex items-center gap-2 px-3 py-3 text-sm text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin" /> Searching…
+                </p>
+              ) : search.isError ? (
+                <p className="px-3 py-3 text-sm text-muted-foreground">
+                  Could not reach the food database. Try again in a moment.
+                </p>
+              ) : (search.data ?? []).length === 0 ? (
+                <p className="px-3 py-3 text-sm text-muted-foreground">No products matched “{debounced}”.</p>
+              ) : (
+                <ul className="max-h-80 overflow-auto py-1">
+                  {(search.data ?? []).slice(0, 6).map((p) => {
+                    const report = analyze(p, profile);
+                    return (
+                      <li key={p.barcode}>
+                        <button
+                          type="button"
+                          className="flex w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-secondary/70"
+                          onClick={() => {
+                            setQuery("");
+                            setOpen(false);
+                            onSelect(p);
+                          }}
+                        >
+                          {p.imageUrl ? (
+                            <img
+                              src={p.imageUrl}
+                              alt=""
+                              loading="lazy"
+                              className="size-11 shrink-0 rounded-md border border-border bg-white object-contain p-0.5"
+                            />
+                          ) : (
+                            <span className="grid size-11 shrink-0 place-items-center rounded-md border border-dashed border-border text-[10px] text-muted-foreground">
+                              No img
+                            </span>
+                          )}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">{p.name}</span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {p.brand || "Unknown brand"}
+                              {p.quantity ? ` · ${p.quantity}` : ""}
+                            </span>
+                          </span>
+                          <Badge
+                            variant={
+                              report.band === "clean" ? "outline" : report.band === "moderate" ? "secondary" : "destructive"
+                            }
+                            className="shrink-0 tabular-nums"
+                          >
+                            {report.score}/100
+                          </Badge>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+          <span className="h-px flex-1 bg-border" />
+          or enter a barcode
+          <span className="h-px flex-1 bg-border" />
+        </div>
+
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void loadBarcode();
+          }}
+        >
+          <div className="relative flex-1">
+            <Barcode className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={barcode}
+              onChange={(e) => setBarcode(e.target.value)}
+              placeholder="e.g. 3017620422003"
+              inputMode="numeric"
+              className="pl-9 tabular-nums"
+              aria-label={`Barcode for ${sideLabel.toLowerCase()}`}
+            />
+          </div>
+          <Button type="submit" variant="outline" disabled={barcodeBusy || !barcode.trim()} className="hover-press">
+            {barcodeBusy ? <Loader2 className="size-4 animate-spin" /> : "Load"}
+          </Button>
+        </form>
+        {barcodeError && (
+          <p className="flex items-start gap-2 text-sm text-destructive">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <span>{barcodeError}</span>
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Comparison table                                                   */
+/* ------------------------------------------------------------------ */
+
+function ValueCell({ row, side }: { row: CompareRow; side: Side }) {
+  const display = side === "a" ? row.displayA : row.displayB;
+  const isWinner = row.winner === side;
+  const isMissing = display === "No data";
+
+  if (isMissing) {
+    return (
+      <div className={`flex items-center px-2.5 py-1.5 ${side === "a" ? "justify-end text-right" : "justify-start"}`}>
+        <span className="text-xs text-muted-foreground/70 italic">No data</span>
+      </div>
+    );
+  }
+  if (isWinner) {
+    return (
+      <div className={`flex ${side === "a" ? "justify-end" : "justify-start"}`}>
+        <span className="inline-flex items-center gap-1.5 rounded-lg bg-safe/12 px-2.5 py-1.5 font-semibold">
+          <Check className="size-3.5 shrink-0 text-safe" />
+          <span className={side === "a" ? "text-right" : "text-left"}>{display}</span>
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div
+      className={`flex items-center px-2.5 py-1.5 ${
+        side === "a" ? "justify-end text-right" : "justify-start text-left"
+      } ${row.winner === "tie" ? "" : "text-muted-foreground"}`}
+    >
+      <span>{display}</span>
+    </div>
+  );
+}
+
+function CompareRowView({ row }: { row: CompareRow }) {
+  return (
+    <div
+      className={`grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 px-3 py-3 transition-colors hover:bg-secondary/40 sm:gap-3 sm:px-4 ${
+        row.winner === "na" ? "opacity-55" : ""
+      }`}
+    >
+      <ValueCell row={row} side="a" />
+      <div className="flex max-w-32 flex-col items-center gap-1 text-center sm:max-w-none">
+        <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] leading-tight font-medium sm:px-3 sm:text-xs">
+          {row.label}
+        </span>
+        {row.detail && <span className="max-w-44 text-[11px] leading-tight text-muted-foreground">{row.detail}</span>}
+      </div>
+      <ValueCell row={row} side="b" />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Page                                                               */
+/* ------------------------------------------------------------------ */
+
+function ComparePage() {
+  const { a: aCode, b: bCode } = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const { profile } = useProfile();
+
+  const [productA, setProductA] = useState<ProductData | null>(null);
+  const [productB, setProductB] = useState<ProductData | null>(null);
+  const [loading, setLoading] = useState<Record<Side, boolean>>({ a: false, b: false });
+  const [loadError, setLoadError] = useState<Record<Side, string | null>>({ a: null, b: null });
+  const loadedRef = useRef<Record<Side, string>>({ a: "", b: "" });
+
+  // Deep links: /compare?a=<barcode>&b=<barcode> auto-loads both products.
+  useEffect(() => {
+    let cancelled = false;
+    (["a", "b"] as Side[]).forEach((side) => {
+      const code = side === "a" ? aCode : bCode;
+      if (!code || loadedRef.current[side] === code) return;
+      loadedRef.current[side] = code;
+      setLoading((prev) => ({ ...prev, [side]: true }));
+      setLoadError((prev) => ({ ...prev, [side]: null }));
+      fetchProduct(code)
+        .then((p) => {
+          if (cancelled || loadedRef.current[side] !== code) return;
+          if (side === "a") setProductA(p);
+          else setProductB(p);
+        })
+        .catch((err: unknown) => {
+          if (cancelled || loadedRef.current[side] !== code) return;
+          setLoadError((prev) => ({ ...prev, [side]: errorMessage(err, code) }));
+        })
+        .finally(() => {
+          if (!cancelled) setLoading((prev) => ({ ...prev, [side]: false }));
+        });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [aCode, bCode]);
+
+  function selectProduct(side: Side, p: ProductData | null) {
+    if (side === "a") setProductA(p);
+    else setProductB(p);
+    loadedRef.current[side] = p?.barcode ?? "";
+    setLoadError((prev) => ({ ...prev, [side]: null }));
+    navigate({
+      search: {
+        a: side === "a" ? (p?.barcode ?? "") : aCode,
+        b: side === "b" ? (p?.barcode ?? "") : bCode,
+      },
+    });
+  }
+
+  const comparison = useMemo(
+    () => (productA && productB ? compareProducts(productA, productB, profile) : null),
+    [productA, productB, profile],
+  );
+  const sameProduct = !!productA && !!productB && productA.barcode === productB.barcode;
+  const winnerSide: Side | null = comparison && comparison.winner !== "tie" ? comparison.winner : null;
+  const winnerWins = comparison ? (comparison.winner === "a" ? comparison.winsA : comparison.winsB) : 0;
+
+  return (
+    <div className="mx-auto max-w-6xl px-5 pt-14 pb-16">
+      <p className="text-eyebrow text-muted-foreground">Compare</p>
+      <h1 className="animate-blur-in mt-2 text-3xl font-semibold sm:text-4xl" style={{ animationDelay: "80ms" }}>
+        Which one should you buy?
+      </h1>
+      <p className="animate-fade-up mt-3 max-w-2xl text-muted-foreground" style={{ animationDelay: "160ms" }}>
+        Pick any two packaged foods and see them head to head — safety score, nutrition, additives and
+        processing, checked against your own health profile, with a clear winner.
+      </p>
+
+      {/* Pickers */}
+      <div className="relative mt-8">
+        <div className="grid items-start gap-4 md:grid-cols-2">
+          <ProductSlot
+            sideLabel="Product A"
+            product={productA}
+            loading={loading.a}
+            loadError={loadError.a}
+            profile={profile}
+            onSelect={(p) => selectProduct("a", p)}
+            onClear={() => selectProduct("a", null)}
+          />
+          <ProductSlot
+            sideLabel="Product B"
+            product={productB}
+            loading={loading.b}
+            loadError={loadError.b}
+            profile={profile}
+            onSelect={(p) => selectProduct("b", p)}
+            onClear={() => selectProduct("b", null)}
+          />
+        </div>
+        <div className="pointer-events-none absolute top-10 left-1/2 hidden -translate-x-1/2 md:block">
+          <span className="grid size-11 place-items-center rounded-full bg-primary font-display text-sm font-bold text-primary-foreground shadow-lg ring-4 ring-background">
+            VS
+          </span>
+        </div>
+      </div>
+
+      {/* Empty state */}
+      {!comparison && !sameProduct && (
+        <div
+          className="animate-fade-up mt-6 flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-grid-paper p-10 text-center"
+          style={{ animationDelay: "240ms" }}
+        >
+          <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10">
+            <Scale className="size-6 text-primary" />
+          </span>
+          <p className="mt-4 max-w-md text-sm text-muted-foreground">
+            Pick any two products — search by name, or type a barcode — and see them head to head: which
+            has less sugar, fewer additives, gentler processing, and which one is safer for{" "}
+            <span className="font-medium text-foreground">your</span> profile.
+          </p>
+        </div>
+      )}
+
+      {sameProduct && (
+        <p className="animate-fade-up mt-6 flex items-start gap-2 rounded-xl border border-warn/50 bg-warn/10 p-4 text-sm">
+          <Info className="mt-0.5 size-4 shrink-0 text-warn" />
+          You have picked the same product twice — choose a different second product to see a comparison.
+        </p>
+      )}
+
+      {/* Comparison */}
+      {comparison && !sameProduct && (
+        <div className="mt-8 space-y-6">
+          {comparison.differentCategory && (
+            <p className="animate-fade-up flex items-start gap-2 rounded-xl border border-warn/50 bg-warn/10 p-4 text-sm">
+              <Info className="mt-0.5 size-4 shrink-0 text-warn" />
+              These products are from different categories, so treat this comparison as indicative only —
+              per-100 g numbers still tell a useful story.
+            </p>
+          )}
+
+          {/* Verdict banner */}
+          <Card className={`animate-pop-in overflow-hidden ${winnerSide ? "border-safe/50 bg-safe/5" : ""}`}>
+            <CardContent className="flex flex-col items-center gap-4 py-6 text-center sm:flex-row sm:gap-5 sm:text-left">
+              <span
+                className={`flex size-14 shrink-0 items-center justify-center rounded-2xl ${
+                  winnerSide ? "bg-safe/15" : "bg-secondary"
+                }`}
+              >
+                <Trophy className={`size-7 ${winnerSide ? "text-safe" : "text-muted-foreground"}`} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-eyebrow text-muted-foreground">The verdict</p>
+                <h2 className="mt-0.5 font-display text-2xl leading-tight font-semibold">
+                  {winnerSide ? `${comparison.winnerName} wins` : "It's a tie"}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {winnerSide
+                    ? `${comparison.winnerName} takes ${winnerWins} of ${comparison.comparedRows} comparisons${
+                        comparison.ties > 0 ? `, with ${comparison.ties} tied` : ""
+                      }.`
+                    : `Dead even — ${comparison.winsA} wins each across ${comparison.comparedRows} comparisons${
+                        comparison.ties > 0 ? `, plus ${comparison.ties} tied` : ""
+                      }.`}{" "}
+                  Rows marked “No data” were left out of the verdict.
+                </p>
+                {comparison.topReasons.length > 0 && (
+                  <div className="mt-3 flex flex-wrap justify-center gap-1.5 sm:justify-start">
+                    {comparison.topReasons.map((reason) => (
+                      <Badge key={reason} variant="outline" className="gap-1 border-safe/40 bg-safe/10 font-normal">
+                        <Check className="size-3 text-safe" />
+                        {reason}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Product headers */}
+          <div className="grid gap-4 md:grid-cols-2">
+            {([comparison.a, comparison.b] as const).map((sideData, i) => {
+              const side: Side = i === 0 ? "a" : "b";
+              const isWinner = comparison.winner === side;
+              const p = sideData.product;
+              return (
+                <Card
+                  key={side}
+                  className={`animate-fade-up overflow-hidden ${isWinner ? "border-safe/60 bg-safe/5" : ""}`}
+                  style={{ animationDelay: `${i * 90}ms` }}
+                >
+                  <CardContent className="flex flex-col items-center py-6 text-center">
+                    <div className="flex h-7 items-center">
+                      {isWinner ? (
+                        <Badge variant="outline" className="gap-1 border-safe/40 bg-safe/10 text-safe">
+                          <Trophy className="size-3" /> Winner
+                        </Badge>
+                      ) : (
+                        <span className="text-eyebrow text-muted-foreground">{side === "a" ? "Product A" : "Product B"}</span>
+                      )}
+                    </div>
+                    {p.imageUrl ? (
+                      <img
+                        src={p.imageUrl}
+                        alt={p.name}
+                        loading="lazy"
+                        className="mt-3 h-36 w-full max-w-52 object-contain"
+                      />
+                    ) : (
+                      <div className="mt-3 grid h-36 w-full max-w-52 place-items-center rounded-xl border border-dashed border-border text-xs text-muted-foreground">
+                        No image available
+                      </div>
+                    )}
+                    <p className="mt-4 text-eyebrow text-muted-foreground">{p.brand || "Unknown brand"}</p>
+                    <p className="mt-1 max-w-sm font-display text-lg leading-snug font-semibold">{p.name}</p>
+                    {p.quantity && <p className="mt-1 text-xs text-muted-foreground">{p.quantity}</p>}
+                    <div className="mt-4">
+                      <ScoreDial score={sideData.report.score} band={sideData.report.band} size={120} />
+                    </div>
+                    <p className="mt-2 max-w-xs text-xs text-muted-foreground">{sideData.report.headline}</p>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+
+          {/* Rows */}
+          {comparison.sections.map((section, si) => (
+            <div key={section.title} className="animate-fade-up" style={{ animationDelay: `${120 + si * 80}ms` }}>
+              <h3 className="mb-2 text-eyebrow text-muted-foreground">{section.title}</h3>
+              <Card className="overflow-hidden">
+                <CardContent className="divide-y divide-border p-0">
+                  {section.rows.map((row) => (
+                    <CompareRowView key={row.key} row={row} />
+                  ))}
+                </CardContent>
+              </Card>
+            </div>
+          ))}
+
+          <p className="text-xs text-muted-foreground">
+            Data from Open Food Facts, matched by barcode or name. Where a product has no reported value,
+            the row shows “No data” and is excluded from the verdict — nothing is guessed. Scores use the
+            same PureLabel engine as barcode scans, including your health profile.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

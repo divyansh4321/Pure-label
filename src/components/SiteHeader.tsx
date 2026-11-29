@@ -16,6 +16,7 @@ import { Logo } from "@/components/Logo";
 const links = [
   { to: "/scan", label: "Scan" },
   { to: "/cart-audit", label: "Cart Audit" },
+  { to: "/compare", label: "Compare" },
   { to: "/search", label: "Search products" },
   { to: "/profile", label: "Health profile" },
   { to: "/database", label: "Additive index" },
