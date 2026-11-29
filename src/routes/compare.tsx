@@ -562,8 +562,7 @@ function ComparePage() {
 
           {/* The weighing — the verdict performed on a balance scale */}
           <Card className="animate-fade-up overflow-hidden">
-            <CardContent className="bg-grid-paper px-2 py-4">
-              <p className="text-eyebrow pt-1 text-center text-muted-foreground">The balance decides</p>
+            <CardContent className="p-2">
               <BalanceScale
                 key={`${comparison.a.product.barcode}-${comparison.b.product.barcode}`}
                 a={{
