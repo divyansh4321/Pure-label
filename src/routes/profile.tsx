@@ -228,7 +228,7 @@ function ProfilePage() {
                 </div>
                 <div className="flex gap-2">
                   <dt className="tracking-[0.14em]">STATUS</dt>
-                  <dd className="text-foreground">{isEmpty ? "NO PARAMETERS SET" : `ACTIVE — ${rulesCount} RULES`}</dd>
+                  <dd className="text-foreground">{isEmpty ? "NO PARAMETERS SET" : `ACTIVE — ${rulesCount} RULE${rulesCount === 1 ? "" : "S"}`}</dd>
                 </div>
               </dl>
               <LabStamp active={!isEmpty} rules={rulesCount} />
