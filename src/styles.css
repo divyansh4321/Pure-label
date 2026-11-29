@@ -555,7 +555,7 @@
 }
 
 .intro-veil {
-  animation: intro-failsafe 0.5s ease 4.5s forwards;
+  animation: intro-failsafe 0.5s ease 6s forwards;
 }
 
 /* Returning visitor (flag set by the inline head script): no veil at all. */
@@ -575,18 +575,41 @@ html.intro-lock .animate-slide-in-left {
   animation-play-state: paused;
 }
 
-@keyframes intro-phrase-in {
-  from {
+/* The VERIFIED stamp slams onto the packet just before the tear. */
+@keyframes intro-stamp-in {
+  0% {
     opacity: 0;
-    transform: translateY(14px);
+    transform: rotate(-20deg) scale(2.1);
   }
-  to {
+  60% {
     opacity: 1;
-    transform: translateY(0);
+    transform: rotate(-7deg) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-8deg) scale(1);
   }
 }
 
-.intro-phrase {
-  animation: intro-phrase-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+.intro-stamp {
+  animation: intro-stamp-in 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) both;
   will-change: transform, opacity;
+}
+
+/* The packet strains against the perforation for a beat before it rips. */
+@keyframes intro-strain {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2.5px);
+  }
+  75% {
+    transform: translateX(2.5px);
+  }
+}
+
+.intro-strain {
+  animation: intro-strain 0.11s linear 4;
 }
