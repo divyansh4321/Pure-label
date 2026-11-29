@@ -8,10 +8,12 @@ import {
   Info,
   Loader2,
   Scale,
+  ScanLine,
   Search,
   Trophy,
   X,
 } from "lucide-react";
+import { BarcodeScanner } from "@/components/BarcodeScanner";
 import { ScoreDial } from "@/components/ScoreDial";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -81,6 +83,7 @@ function ProductSlot({
   const [barcode, setBarcode] = useState("");
   const [barcodeBusy, setBarcodeBusy] = useState(false);
   const [barcodeError, setBarcodeError] = useState<string | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(query.trim()), 300);
@@ -94,8 +97,8 @@ function ProductSlot({
     retry: false,
   });
 
-  async function loadBarcode() {
-    const code = barcode.trim();
+  async function loadFromCode(rawCode: string) {
+    const code = rawCode.trim();
     if (!code) return;
     setBarcodeBusy(true);
     setBarcodeError(null);
@@ -251,6 +254,31 @@ function ProductSlot({
           )}
         </div>
 
+        <Button
+          type="button"
+          variant={scanOpen ? "secondary" : "outline"}
+          className="hover-press w-full"
+          onClick={() => setScanOpen((v) => !v)}
+        >
+          <ScanLine className="mr-2 size-4" />
+          {scanOpen ? "Hide camera scanner" : "Scan barcode with camera"}
+        </Button>
+        {scanOpen && (
+          <div className="animate-fade-up">
+            <BarcodeScanner
+              onDetected={(code) => {
+                setScanOpen(false);
+                void loadFromCode(code);
+              }}
+            />
+            {barcodeBusy && (
+              <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="size-4 animate-spin" /> Loading scanned product…
+              </p>
+            )}
+          </div>
+        )}
+
         <div className="flex items-center gap-3 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
           <span className="h-px flex-1 bg-border" />
           or enter a barcode
@@ -261,7 +289,7 @@ function ProductSlot({
           className="flex gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            void loadBarcode();
+            void loadFromCode(barcode);
           }}
         >
           <div className="relative flex-1">
@@ -298,31 +326,28 @@ function ValueCell({ row, side }: { row: CompareRow; side: Side }) {
   const display = side === "a" ? row.displayA : row.displayB;
   const isWinner = row.winner === side;
   const isMissing = display === "No data";
+  const align = side === "a" ? "items-end text-right" : "items-start text-left";
 
   if (isMissing) {
     return (
-      <div className={`flex items-center px-2.5 py-1.5 ${side === "a" ? "justify-end text-right" : "justify-start"}`}>
+      <div className={`flex flex-col justify-center px-4 py-3.5 ${align}`}>
         <span className="text-xs text-muted-foreground/70 italic">No data</span>
       </div>
     );
   }
-  if (isWinner) {
-    return (
-      <div className={`flex ${side === "a" ? "justify-end" : "justify-start"}`}>
-        <span className="inline-flex items-center gap-1.5 rounded-lg bg-safe/12 px-2.5 py-1.5 font-semibold">
-          <Check className="size-3.5 shrink-0 text-safe" />
-          <span className={side === "a" ? "text-right" : "text-left"}>{display}</span>
-        </span>
-      </div>
-    );
-  }
   return (
-    <div
-      className={`flex items-center px-2.5 py-1.5 ${
-        side === "a" ? "justify-end text-right" : "justify-start text-left"
-      } ${row.winner === "tie" ? "" : "text-muted-foreground"}`}
-    >
-      <span>{display}</span>
+    <div className={`flex flex-col justify-center px-4 py-3.5 ${align} ${isWinner ? "bg-safe/10" : ""}`}>
+      <span
+        className={`inline-flex items-center gap-1.5 text-[15px] leading-snug ${
+          isWinner ? "font-bold" : row.winner === "tie" ? "font-medium" : "font-medium text-muted-foreground"
+        }`}
+      >
+        {isWinner && <Check className="size-4 shrink-0 text-safe" />}
+        <span>{display}</span>
+      </span>
+      {isWinner && (
+        <span className="text-[10px] font-semibold tracking-wider text-safe uppercase">Better</span>
+      )}
     </div>
   );
 }
@@ -330,16 +355,16 @@ function ValueCell({ row, side }: { row: CompareRow; side: Side }) {
 function CompareRowView({ row }: { row: CompareRow }) {
   return (
     <div
-      className={`grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 px-3 py-3 transition-colors hover:bg-secondary/40 sm:gap-3 sm:px-4 ${
-        row.winner === "na" ? "opacity-55" : ""
+      className={`grid grid-cols-[1fr_6.5rem_1fr] items-stretch sm:grid-cols-[1fr_10rem_1fr] ${
+        row.winner === "na" ? "opacity-60" : ""
       }`}
     >
       <ValueCell row={row} side="a" />
-      <div className="flex max-w-32 flex-col items-center gap-1 text-center sm:max-w-none">
-        <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] leading-tight font-medium sm:px-3 sm:text-xs">
+      <div className="flex flex-col items-center justify-center gap-0.5 border-x border-border/50 bg-secondary/30 px-2 py-3.5 text-center">
+        <span className="text-[11px] leading-tight font-semibold tracking-wider text-muted-foreground uppercase">
           {row.label}
         </span>
-        {row.detail && <span className="max-w-44 text-[11px] leading-tight text-muted-foreground">{row.detail}</span>}
+        {row.detail && <span className="text-[11px] leading-tight text-muted-foreground">{row.detail}</span>}
       </div>
       <ValueCell row={row} side="b" />
     </div>
@@ -577,6 +602,31 @@ function ComparePage() {
               <h3 className="mb-2 text-eyebrow text-muted-foreground">{section.title}</h3>
               <Card className="overflow-hidden">
                 <CardContent className="divide-y divide-border p-0">
+                  <div className="grid grid-cols-[1fr_6.5rem_1fr] items-center bg-muted/30 sm:grid-cols-[1fr_10rem_1fr]">
+                    <div className="flex items-center justify-end gap-2 px-4 py-2.5">
+                      {productA?.imageUrl && (
+                        <img
+                          src={productA.imageUrl}
+                          alt=""
+                          className="size-6 shrink-0 rounded bg-white object-contain"
+                        />
+                      )}
+                      <span className="truncate text-xs font-semibold">{productA?.name}</span>
+                    </div>
+                    <div className="text-center text-[10px] font-bold tracking-widest text-muted-foreground uppercase">
+                      vs
+                    </div>
+                    <div className="flex items-center gap-2 px-4 py-2.5">
+                      {productB?.imageUrl && (
+                        <img
+                          src={productB.imageUrl}
+                          alt=""
+                          className="size-6 shrink-0 rounded bg-white object-contain"
+                        />
+                      )}
+                      <span className="truncate text-xs font-semibold">{productB?.name}</span>
+                    </div>
+                  </div>
                   {section.rows.map((row) => (
                     <CompareRowView key={row.key} row={row} />
                   ))}
