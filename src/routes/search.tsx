@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Loader2, Search as SearchIcon } from "lucide-react";
+import { Search as SearchIcon } from "lucide-react";
+import { BarcodeLaser } from "@/components/BarcodeLaser";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -111,8 +112,8 @@ function SearchPage() {
       </div>
 
       {results.isPending && q && (
-        <div className="animate-shimmer mt-8 flex items-center gap-2 rounded-xl border border-border p-6 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> Searching for “{q}”…
+        <div className="mt-8 flex justify-center rounded-xl border border-border bg-card p-8">
+          <BarcodeLaser label={`Searching for “${q}”…`} />
         </div>
       )}
 

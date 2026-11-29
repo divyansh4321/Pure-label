@@ -16,6 +16,7 @@ import {
   UserCog,
   X,
 } from "lucide-react";
+import { BarcodeLaser } from "@/components/BarcodeLaser";
 import { CartReceipt } from "@/components/CartReceipt";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -514,10 +515,10 @@ function CartAuditPage() {
           )}
 
           {auditing && (
-            <div className="animate-shimmer animate-fade-up flex items-center gap-2 rounded-xl border border-border p-6 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
-              Checking item {progress ? progress.done + 1 : 1} of {progress?.total ?? rows?.length ?? 0}
-              against Open Food Facts and your health profile…
+            <div className="animate-fade-up flex justify-center rounded-xl border border-border bg-card p-8">
+              <BarcodeLaser
+                label={`Checking item ${progress ? progress.done + 1 : 1} of ${progress?.total ?? rows?.length ?? 0} against Open Food Facts and your health profile…`}
+              />
             </div>
           )}
 

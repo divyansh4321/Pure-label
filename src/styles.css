@@ -1046,3 +1046,235 @@ html.intro-lock .animate-slide-in-left {
     stroke-dashoffset: 0;
   }
 }
+
+/* --- Physical moments II: scale, swap, sign-out, 404, laser --- */
+
+/* The laser line sweeps the barcode while things load. */
+@keyframes laser-sweep {
+  0% {
+    top: 7%;
+    opacity: 0.95;
+  }
+  50% {
+    top: 90%;
+    opacity: 0.75;
+  }
+  100% {
+    top: 7%;
+    opacity: 0.95;
+  }
+}
+
+.laser-line {
+  animation: laser-sweep 1.7s ease-in-out infinite;
+}
+
+/* The balance beam: wobbles around level, then settles tipped toward
+   the winner (--final-tilt is set inline by the component). */
+@keyframes scale-beam {
+  0% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(-4.2deg);
+  }
+  31% {
+    transform: rotate(3.4deg);
+  }
+  47% {
+    transform: rotate(-2.3deg);
+  }
+  63% {
+    transform: rotate(1.4deg);
+  }
+  79% {
+    transform: rotate(calc(var(--final-tilt, 0deg) * 0.55));
+  }
+  100% {
+    transform: rotate(var(--final-tilt, 0deg));
+  }
+}
+
+.scale-beam {
+  animation: scale-beam 2.4s cubic-bezier(0.34, 0.56, 0.44, 1) 0.55s both;
+}
+
+/* The pans hang and swing against the beam so they stay level. */
+@keyframes scale-pan {
+  0% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(3.4deg);
+  }
+  31% {
+    transform: rotate(-2.8deg);
+  }
+  47% {
+    transform: rotate(1.9deg);
+  }
+  63% {
+    transform: rotate(-1.1deg);
+  }
+  79% {
+    transform: rotate(calc(var(--final-tilt, 0deg) * -0.55));
+  }
+  100% {
+    transform: rotate(calc(var(--final-tilt, 0deg) * -1));
+  }
+}
+
+.scale-pan {
+  animation: scale-pan 2.4s cubic-bezier(0.34, 0.56, 0.44, 1) 0.55s both;
+}
+
+/* A packet being crumpled before the toss (an SVG displacement filter
+   does the crushing; this does the shrinking and twisting). */
+@keyframes packet-crumple {
+  0% {
+    transform: scale(1) rotate(0deg) skew(0deg, 0deg);
+  }
+  30% {
+    transform: scale(0.84) rotate(-4deg) skew(3deg, -2deg);
+  }
+  55% {
+    transform: scale(0.7) rotate(3deg) skew(-4deg, 3deg);
+  }
+  78% {
+    transform: scale(0.6) rotate(-5deg) skew(2deg, -3deg);
+  }
+  100% {
+    transform: scale(0.55) rotate(-7deg) skew(0deg, 0deg);
+  }
+}
+
+.packet-crumple {
+  animation: packet-crumple 0.6s ease-in both;
+}
+
+/* …and tossed away in an arc. */
+@keyframes packet-toss {
+  0% {
+    transform: translate(0, 0) rotate(-7deg) scale(0.55);
+    opacity: 1;
+  }
+  30% {
+    transform: translate(90px, -84px) rotate(50deg) scale(0.5);
+    opacity: 1;
+  }
+  70% {
+    transform: translate(240px, -46px) rotate(130deg) scale(0.44);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(360px, 6px) rotate(190deg) scale(0.38);
+    opacity: 0;
+  }
+}
+
+.packet-toss {
+  animation: packet-toss 0.65s cubic-bezier(0.3, 0.6, 0.6, 1) both;
+}
+
+/* The healthier swap bounces in to take its place. */
+@keyframes swap-bounce-in {
+  0% {
+    transform: translateY(-52px) scale(0.9);
+    opacity: 0;
+  }
+  55% {
+    transform: translateY(5px) scale(1.03);
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(-3px) scale(1);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.swap-bounce-in {
+  animation: swap-bounce-in 0.55s cubic-bezier(0.34, 0.56, 0.44, 1) both;
+}
+
+/* The sign-out can rolls away across the bottom of the screen. */
+@keyframes can-roll-x {
+  from {
+    transform: translateX(-16vw);
+  }
+  to {
+    transform: translateX(106vw);
+  }
+}
+
+.signout-can-x {
+  animation: can-roll-x 2s cubic-bezier(0.35, 0.55, 0.65, 1) both;
+}
+
+@keyframes can-roll-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(660deg);
+  }
+}
+
+.signout-can-spin {
+  animation: can-roll-spin 2s cubic-bezier(0.35, 0.55, 0.65, 1) both;
+}
+
+@keyframes can-roll-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  22% {
+    transform: translateY(-7px);
+  }
+  47% {
+    transform: translateY(0);
+  }
+  71% {
+    transform: translateY(-5px);
+  }
+}
+
+.signout-can-hop {
+  animation: can-roll-hop 2s ease-in-out both;
+}
+
+/* The torn 404 packet gently floats where it fell. */
+@keyframes packet-float {
+  0%,
+  100% {
+    transform: rotate(-4deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-2.4deg) translateY(-9px);
+  }
+}
+
+.packet-float {
+  animation: packet-float 5.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .laser-line {
+    animation: none;
+    top: 50%;
+  }
+  .scale-beam,
+  .scale-pan,
+  .packet-crumple,
+  .packet-toss,
+  .swap-bounce-in,
+  .packet-float {
+    animation: none;
+  }
+  .signout-can-root {
+    display: none;
+  }
+}

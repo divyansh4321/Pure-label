@@ -13,7 +13,9 @@ import {
   Trophy,
   X,
 } from "lucide-react";
+import { BalanceScale } from "@/components/BalanceScale";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
+import { BarcodeLaser } from "@/components/BarcodeLaser";
 import { ScoreDial } from "@/components/ScoreDial";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -117,8 +119,7 @@ function ProductSlot({
     return (
       <Card className="animate-pop-in">
         <CardContent className="flex min-h-64 flex-col items-center justify-center gap-3 py-8 text-center">
-          <Loader2 className="size-6 animate-spin text-muted-foreground" />
-          <p className="text-sm text-muted-foreground">Loading {sideLabel.toLowerCase()}…</p>
+          <BarcodeLaser label={`Loading ${sideLabel.toLowerCase()}…`} />
         </CardContent>
       </Card>
     );
@@ -556,6 +557,27 @@ function ComparePage() {
                   </div>
                 )}
               </div>
+            </CardContent>
+          </Card>
+
+          {/* The weighing — the verdict performed on a balance scale */}
+          <Card className="animate-fade-up overflow-hidden">
+            <CardContent className="bg-grid-paper px-2 py-4">
+              <p className="text-eyebrow pt-1 text-center text-muted-foreground">The balance decides</p>
+              <BalanceScale
+                key={`${comparison.a.product.barcode}-${comparison.b.product.barcode}`}
+                a={{
+                  name: comparison.a.product.name,
+                  imageUrl: comparison.a.product.imageUrl,
+                  score: comparison.a.report.score,
+                }}
+                b={{
+                  name: comparison.b.product.name,
+                  imageUrl: comparison.b.product.imageUrl,
+                  score: comparison.b.report.score,
+                }}
+                winner={comparison.winner}
+              />
             </CardContent>
           </Card>
 

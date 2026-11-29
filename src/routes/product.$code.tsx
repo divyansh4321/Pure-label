@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, ShoppingCart, ExternalLink } from "lucide-react";
+import { ArrowLeft, ShoppingCart, ExternalLink } from "lucide-react";
+import { BarcodeLaser } from "@/components/BarcodeLaser";
 import { ProductReport } from "@/components/ProductReport";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,8 +57,8 @@ function ProductPage() {
       </Button>
 
       {productQuery.isPending && (
-        <div className="animate-shimmer animate-fade-up mt-6 flex items-center gap-2 rounded-xl border border-border p-6 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> Loading product {code}…
+        <div className="animate-fade-up mt-6 flex justify-center rounded-xl border border-border bg-card p-8">
+          <BarcodeLaser label={`Reading barcode ${code}…`} />
         </div>
       )}
 

@@ -83,6 +83,8 @@ function AccountArea() {
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={async () => {
+            /* The Coke can rolls away across the bottom — goodbye. */
+            window.dispatchEvent(new Event("purelabel:signout"));
             await queryClient.cancelQueries();
             queryClient.clear();
             await signOut();

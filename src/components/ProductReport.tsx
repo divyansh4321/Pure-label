@@ -14,6 +14,7 @@ import { buyLinks } from "@/lib/buy";
 import { RadarCard } from "./RadarCard";
 import { ReactionCard } from "./ReactionCard";
 import { ScoreDial } from "./ScoreDial";
+import { SwapToss } from "./SwapToss";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { analyze, splitIngredients, type ProductData, type Report } from "@/lib/analysis";
@@ -290,7 +291,14 @@ export function ProductReport({
               Same category, scored with the same engine and checked against your health profile.
             </p>
           </CardHeader>
-          <CardContent className="grid gap-3 sm:grid-cols-3">
+          <CardContent className="space-y-4">
+            {alternatives && alternatives.length > 0 && alternatives[0] && (
+              <SwapToss
+                current={{ name: product.name, imageUrl: product.imageUrl, score: report.score }}
+                alt={alternatives[0]}
+              />
+            )}
+            <div className="grid gap-3 sm:grid-cols-3">
             {alternativesLoading && !alternatives
               ? [0, 1, 2].map((i) => (
                   <div key={i} className="animate-shimmer h-52 rounded-lg border border-border bg-secondary" />
@@ -364,6 +372,7 @@ export function ProductReport({
                     </div>
                   </div>
                 ))}
+            </div>
           </CardContent>
         </Card>
       )}
