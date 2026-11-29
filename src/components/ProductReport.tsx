@@ -12,6 +12,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { buyLinks } from "@/lib/buy";
 import { RadarCard } from "./RadarCard";
+import { RegulatoryStrip } from "./RegulatoryStrip";
 import { ReactionCard } from "./ReactionCard";
 import { ScoreDial } from "./ScoreDial";
 import { SwapToss } from "./SwapToss";
@@ -237,6 +238,7 @@ export function ProductReport({
                   </div>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">{flag.detail}</p>
+                {flag.kind === "additive" && <RegulatoryStrip code={flag.id} />}
               </div>
             ))
           )}

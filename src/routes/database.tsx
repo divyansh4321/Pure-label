@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { ADDITIVES, type RiskLevel } from "@/lib/additives";
+import { RegulatoryStrip } from "@/components/RegulatoryStrip";
 
 export const Route = createFileRoute("/database")({
   head: () => ({
@@ -101,6 +102,7 @@ function DatabasePage() {
               </Badge>
             </div>
             <p className="mt-2 text-sm text-muted-foreground">{a.concern}</p>
+            <RegulatoryStrip code={a.code} />
           </article>
         ))}
         {rows.length === 0 && (
