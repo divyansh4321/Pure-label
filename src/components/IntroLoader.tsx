@@ -235,7 +235,7 @@ export function IntroLoader() {
       setProgress(100);
       setPhase("tear");
       root.classList.remove("intro-lock");
-      timers.push(setTimeout(() => setPhase("gone"), 1100));
+      timers.push(setTimeout(() => setPhase("gone"), 1350));
     };
 
     const finish = () => {
@@ -248,7 +248,7 @@ export function IntroLoader() {
         /* private mode — the intro simply replays next visit */
       }
       setPhase("stamp");
-      timers.push(setTimeout(tear, 480));
+      timers.push(setTimeout(tear, 640));
     };
     skipRef.current = () => {
       try {
@@ -296,27 +296,58 @@ export function IntroLoader() {
 
   const tearing = phase === "tear";
   const straining = phase === "stamp";
-  const ease = "cubic-bezier(0.83, 0, 0.17, 1)";
 
-  const half = (clip: string, transform: string, delay: string, origin: string) => (
-    <div
-      className="absolute inset-0 transition-transform duration-[850ms]"
-      style={{
-        transform,
-        transformOrigin: origin,
-        transitionTimingFunction: ease,
-        transitionDelay: delay,
-        filter: tearing ? "drop-shadow(0 18px 22px rgb(38 52 40 / 0.35))" : "none",
-      }}
-    >
+  /*
+   * Three beats of motion:
+   * - stamp: the packet is pulled taut — both halves creep apart around
+   *   their right-hand corners and the seam starts to gape, with shadow.
+   * - tear: the rip bursts from the left corner — a fast snap easing with
+   *   a long drift, halves rotating away as they fly off.
+   */
+  const half = (clip: string, isTop: boolean) => {
+    let transform = "translate(0%, 0%) rotate(0deg)";
+    let duration = "500ms";
+    let timing = "cubic-bezier(0.22, 1, 0.36, 1)";
+    let delay = "0ms";
+    if (straining) {
+      transform = isTop
+        ? "translate(-0.4%, -1.6%) rotate(0.5deg)"
+        : "translate(0.4%, 1.6%) rotate(-0.5deg)";
+      duration = "620ms";
+    }
+    if (tearing) {
+      transform = isTop
+        ? "translate(-3%, -92%) rotate(3.4deg)"
+        : "translate(3%, 92%) rotate(-3deg)";
+      duration = "1050ms";
+      timing = "cubic-bezier(0.16, 1, 0.3, 1)";
+      delay = isTop ? "0ms" : "55ms";
+    }
+    return (
       <div
-        className={`absolute inset-0 ${straining ? "intro-strain" : ""}`}
-        style={{ clipPath: clip }}
+        className="absolute inset-0 transition-transform"
+        style={{
+          transform,
+          transformOrigin: isTop ? "100% 0%" : "100% 100%",
+          transitionDuration: duration,
+          transitionTimingFunction: timing,
+          transitionDelay: delay,
+          filter: tearing
+            ? "drop-shadow(0 26px 30px rgb(38 52 40 / 0.45))"
+            : straining
+              ? "drop-shadow(0 10px 16px rgb(38 52 40 / 0.28))"
+              : "none",
+        }}
       >
-        <LabelSheet progress={progress} stamped={phase !== "play"} />
+        <div
+          className={`absolute inset-0 ${straining ? "intro-strain" : ""}`}
+          style={{ clipPath: clip }}
+        >
+          <LabelSheet progress={progress} stamped={phase !== "play"} />
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div
@@ -326,17 +357,24 @@ export function IntroLoader() {
       aria-label="PureLabel is examining a packet"
       onClick={() => skipRef.current?.()}
     >
-      {half(
-        seam.top,
-        tearing ? "translateY(-72%) rotate(-1.4deg)" : "translateY(0) rotate(0deg)",
-        tearing ? "0ms" : "0ms",
-        "15% 0%",
-      )}
-      {half(
-        seam.bottom,
-        tearing ? "translateY(72%) rotate(1.1deg)" : "translateY(0) rotate(0deg)",
-        tearing ? "70ms" : "0ms",
-        "85% 100%",
+      {half(seam.top, true)}
+      {half(seam.bottom, false)}
+      {/* The rip line flashes green for a split second as the paper gives way */}
+      {tearing && (
+        <svg
+          className="intro-ripflash pointer-events-none absolute inset-0 h-full w-full text-primary"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <polyline
+            points={seam.line}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
       )}
     </div>
   );

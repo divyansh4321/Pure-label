@@ -603,13 +603,27 @@ html.intro-lock .animate-slide-in-left {
     transform: translateX(0);
   }
   25% {
-    transform: translateX(-2.5px);
+    transform: translateX(-3.5px);
   }
   75% {
-    transform: translateX(2.5px);
+    transform: translateX(3.5px);
   }
 }
 
 .intro-strain {
-  animation: intro-strain 0.11s linear 4;
+  animation: intro-strain 0.11s linear 5;
+}
+
+/* A green flash runs along the seam at the instant the paper gives way. */
+@keyframes intro-ripflash {
+  0% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.intro-ripflash {
+  animation: intro-ripflash 0.55s ease-out both;
 }
