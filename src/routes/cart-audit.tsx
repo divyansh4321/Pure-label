@@ -8,6 +8,7 @@ import {
   Loader2,
   Minus,
   Plus,
+  RotateCcw,
   ShieldAlert,
   ShoppingCart,
   Sparkles,
@@ -205,13 +206,30 @@ function CartAuditPage() {
     }
   }
 
+  function resetAll() {
+    setImages([]);
+    setRows(null);
+    setResults(null);
+    setDetectedPlatform(null);
+    setExtractError(null);
+    setExtractNote(null);
+    setProgress(null);
+  }
+
+  const bands = useMemo(() => {
+    const scored = sortedResults.filter((r) => r.status === "scored" && r.report);
+    const clean = scored.filter((r) => (r.report?.score ?? 0) >= 75).length;
+    const poor = scored.filter((r) => (r.report?.score ?? 0) < 45).length;
+    return { total: scored.length, clean, moderate: scored.length - clean - poor, poor };
+  }, [sortedResults]);
+
   function updateRow(id: string, patch: Partial<CartItemInput>) {
     setRows((prev) => (prev ? prev.map((r) => (r.id === id ? { ...r, ...patch } : r)) : prev));
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-10">
-      <p className="animate-fade-up text-eyebrow text-muted-foreground">Cart Auditor</p>
+    <div className="mx-auto max-w-6xl px-5 pt-14 pb-16">
+      <p className="text-eyebrow text-muted-foreground">Cart Auditor</p>
       <h1
         className="animate-blur-in mt-2 text-3xl font-semibold sm:text-4xl"
         style={{ animationDelay: "80ms" }}
@@ -243,7 +261,26 @@ function CartAuditPage() {
       )}
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,420px)_1fr]">
-        <div className="space-y-4">
+        <div className="space-y-4 self-start lg:sticky lg:top-24">
+          {results ? (
+            <Card className="animate-pop-in">
+              <CardContent className="space-y-3 py-5">
+                <p className="flex items-center gap-2 font-medium">
+                  <CheckCircle2 className="size-5 shrink-0 text-safe" />
+                  Report ready
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {results.length} items audited from {PLATFORM_LABEL[effectivePlatform]} — the full
+                  report is alongside. Fix your cart in the app, then re-audit to see your score climb.
+                </p>
+                <Button variant="outline" className="w-full" onClick={resetAll}>
+                  <RotateCcw className="mr-2 size-4" />
+                  Audit another cart
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <>
           <Card className="animate-pop-in" style={{ animationDelay: "260ms" }}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
@@ -317,7 +354,7 @@ function CartAuditPage() {
                       <img
                         src={src}
                         alt={`Cart screenshot ${i + 1}`}
-                        className="h-20 w-14 rounded-lg border border-border object-cover"
+                        className="h-24 w-[4.25rem] rounded-lg border border-border object-cover shadow-sm"
                       />
                       <button
                         aria-label={`Remove screenshot ${i + 1}`}
@@ -444,6 +481,8 @@ function CartAuditPage() {
               </CardContent>
             </Card>
           )}
+            </>
+          )}
         </div>
 
         <div>
@@ -492,6 +531,56 @@ function CartAuditPage() {
                         <Badge variant="outline">Cart value ≈ ₹{summary.totalValueInr.toLocaleString("en-IN")}</Badge>
                       )}
                     </div>
+                    {bands.total > 0 && (
+                      <div className="mt-5 max-w-md">
+                        <div className="flex h-2.5 overflow-hidden rounded-full bg-muted">
+                          {bands.clean > 0 && (
+                            <div
+                              style={{ width: `${(bands.clean / bands.total) * 100}%`, background: "var(--color-safe)" }}
+                            />
+                          )}
+                          {bands.moderate > 0 && (
+                            <div
+                              style={{
+                                width: `${(bands.moderate / bands.total) * 100}%`,
+                                background: "var(--color-warn)",
+                              }}
+                            />
+                          )}
+                          {bands.poor > 0 && (
+                            <div
+                              style={{
+                                width: `${(bands.poor / bands.total) * 100}%`,
+                                background: "var(--color-destructive)",
+                              }}
+                            />
+                          )}
+                        </div>
+                        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                          <span>
+                            <span
+                              className="mr-1.5 inline-block size-2 rounded-full"
+                              style={{ background: "var(--color-safe)" }}
+                            />
+                            Clean × {bands.clean}
+                          </span>
+                          <span>
+                            <span
+                              className="mr-1.5 inline-block size-2 rounded-full"
+                              style={{ background: "var(--color-warn)" }}
+                            />
+                            Caution × {bands.moderate}
+                          </span>
+                          <span>
+                            <span
+                              className="mr-1.5 inline-block size-2 rounded-full"
+                              style={{ background: "var(--color-destructive)" }}
+                            />
+                            High concern × {bands.poor}
+                          </span>
+                        </p>
+                      </div>
+                    )}
                   </div>
                   {summary.score !== null && (
                     <ScoreDial
@@ -505,14 +594,35 @@ function CartAuditPage() {
               {sortedResults.map((r, i) => (
                 <Card
                   key={`${r.item.name}-${i}`}
-                  className="animate-fade-up"
-                  style={{ animationDelay: `${Math.min(i, 8) * 70}ms` }}
+                  className="animate-fade-up overflow-hidden border-l-4"
+                  style={{
+                    animationDelay: `${Math.min(i, 8) * 70}ms`,
+                    borderLeftColor:
+                      r.status === "scored" && r.report
+                        ? r.report.score >= 75
+                          ? "var(--color-safe)"
+                          : r.report.score >= 45
+                            ? "var(--color-warn)"
+                            : "var(--color-destructive)"
+                        : "var(--color-border)",
+                  }}
                 >
                   <CardContent className="space-y-3 py-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
+                      {r.product?.imageUrl && (
+                        <img
+                          src={r.product.imageUrl}
+                          alt=""
+                          loading="lazy"
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
+                          className="size-16 shrink-0 rounded-xl border border-border bg-white object-contain p-1"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
                         <p className="text-base leading-snug font-semibold">
-                          {r.item.name}
+                          {(r.item.name.split("|")[0] ?? r.item.name).trim()}
                           {r.item.quantity > 1 ? ` × ${r.item.quantity}` : ""}
                         </p>
                         <p className="mt-1.5 flex flex-wrap gap-1.5">
@@ -645,7 +755,20 @@ function CartAuditPage() {
                                         {swap.report.score}/100
                                       </Badge>
                                     </div>
-                                    <p className="mt-1 text-sm leading-snug font-medium">{swap.product.name}</p>
+                                    <div className="mt-1.5 flex items-start gap-2.5">
+                                      {swap.product.imageUrl && (
+                                        <img
+                                          src={swap.product.imageUrl}
+                                          alt=""
+                                          loading="lazy"
+                                          onError={(e) => {
+                                            e.currentTarget.style.display = "none";
+                                          }}
+                                          className="size-11 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
+                                        />
+                                      )}
+                                      <p className="text-sm leading-snug font-medium">{swap.product.name}</p>
+                                    </div>
                                     <p className="mt-1 text-xs font-medium text-primary">
                                       +{swap.gain} safety points
                                     </p>
