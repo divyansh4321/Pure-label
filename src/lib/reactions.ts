@@ -152,18 +152,18 @@ export async function submitReaction(input: {
     throw new Error("Reporting isn't available in this browser right now. Please try again.");
   }
   try {
-    const { error } = await db.from("product_reactions").upsert(
-      {
-        barcode: input.barcode,
-        product_name: input.productName,
-        reporter_id: reporterId,
-        symptom: input.symptom,
-        severity: input.severity,
-        onset: input.onset,
-        traits: input.traits,
-      },
-      { onConflict: "barcode,reporter_id,symptom" },
-    );
+    // Submissions go through the submit_reaction RPC (SECURITY DEFINER):
+    // with RLS on and no SELECT policy (raw reports stay private), Postgres
+    // rejects a direct client upsert from the anon role.
+    const { error } = await db.rpc("submit_reaction", {
+      p_barcode: input.barcode,
+      p_product_name: input.productName,
+      p_reporter_id: reporterId,
+      p_symptom: input.symptom,
+      p_severity: input.severity,
+      p_onset: input.onset,
+      p_traits: input.traits,
+    });
     if (error) throw error;
     return { ok: true };
   } catch {
