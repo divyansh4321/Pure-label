@@ -691,47 +691,35 @@ html.intro-lock .animate-slide-in-left {
 }
 
 .can-peek {
-  animation: can-peek 1.25s ease-in-out both;
+  animation: can-peek 1s ease-in-out both;
 }
 
-/* Five hops diagonally from the bottom-right corner to the centre,
+/* Three hops diagonally from the bottom-right corner to the centre,
    growing with each hop, squash on every landing. */
 @keyframes can-journey {
   0% {
     transform: translate(44vw, 33vh) scale(0.62, 0.62) rotate(0deg);
   }
-  7% {
+  8% {
     transform: translate(44vw, 33.5vh) scale(0.7, 0.52) rotate(0deg);
   }
-  18% {
-    transform: translate(31vw, 20vh) scale(0.68, 0.72) rotate(-4deg);
+  26% {
+    transform: translate(30vw, 17vh) scale(0.72, 0.76) rotate(-4deg);
   }
-  27% {
-    transform: translate(26vw, 27vh) scale(0.78, 0.64) rotate(0deg);
+  38% {
+    transform: translate(24vw, 26vh) scale(0.84, 0.68) rotate(0deg);
   }
-  36% {
-    transform: translate(19vw, 13vh) scale(0.8, 0.86) rotate(3deg);
+  55% {
+    transform: translate(13vw, 9vh) scale(0.9, 0.95) rotate(3deg);
   }
-  45% {
-    transform: translate(15vw, 20vh) scale(0.88, 0.72) rotate(0deg);
+  67% {
+    transform: translate(8vw, 15vh) scale(0.98, 0.84) rotate(0deg);
   }
-  54% {
-    transform: translate(10vw, 6vh) scale(0.9, 0.94) rotate(-3deg);
+  83% {
+    transform: translate(2.5vw, 0vh) scale(1.02, 1.05) rotate(-2deg);
   }
-  63% {
-    transform: translate(7vw, 13vh) scale(0.97, 0.82) rotate(0deg);
-  }
-  72% {
-    transform: translate(3.5vw, -1vh) scale(1, 1.03) rotate(2deg);
-  }
-  81% {
-    transform: translate(1.5vw, 6vh) scale(1.06, 0.92) rotate(0deg);
-  }
-  90% {
-    transform: translate(0.5vw, 0vh) scale(1.02, 1.04) rotate(-1deg);
-  }
-  96% {
-    transform: translate(0, 2vh) scale(1.04, 0.96) rotate(0deg);
+  93% {
+    transform: translate(0.5vw, 4vh) scale(1.05, 0.94) rotate(0deg);
   }
   100% {
     transform: translate(0, 1vh) scale(1, 1) rotate(0deg);
@@ -739,7 +727,7 @@ html.intro-lock .animate-slide-in-left {
 }
 
 .can-journey {
-  animation: can-journey 2.5s cubic-bezier(0.37, 0, 0.63, 1) both;
+  animation: can-journey 1.6s cubic-bezier(0.37, 0, 0.63, 1) both;
 }
 
 /* The can's floor shadow: spreads on landing, shrinks and fades mid-air. */
@@ -749,30 +737,26 @@ html.intro-lock .animate-slide-in-left {
     transform: translateX(-50%) scaleX(1);
     opacity: 0.45;
   }
-  7% {
+  8% {
     transform: translateX(-50%) scaleX(1.15);
     opacity: 0.55;
   }
-  18%,
-  36%,
-  54%,
-  72%,
-  90% {
+  26%,
+  55%,
+  83% {
     transform: translateX(-50%) scaleX(0.55);
     opacity: 0.22;
   }
-  27%,
-  45%,
-  63%,
-  81%,
-  96% {
+  38%,
+  67%,
+  93% {
     transform: translateX(-50%) scaleX(1.05);
     opacity: 0.5;
   }
 }
 
 .can-shadow {
-  animation: can-shadow 2.5s cubic-bezier(0.37, 0, 0.63, 1) both;
+  animation: can-shadow 1.6s cubic-bezier(0.37, 0, 0.63, 1) both;
 }
 
 /* The can squashes away as the sheet takes its place. */
@@ -804,7 +788,7 @@ html.intro-lock .animate-slide-in-left {
 }
 
 .roll-left {
-  animation: roll-left 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: roll-left 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes roll-right {
@@ -817,7 +801,7 @@ html.intro-lock .animate-slide-in-left {
 }
 
 .roll-right {
-  animation: roll-right 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: roll-right 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* A single light sweep across the unrolled metal once the form lands. */

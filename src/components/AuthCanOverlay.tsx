@@ -22,7 +22,7 @@ import { useAuth } from "@/lib/auth";
  *
  * Clicking "Sign in" / "Create account" in the header no longer navigates
  * to a plain page. A small silver can is hiding at the right edge of the
- * screen — it sneaks a peek, retreats, peeks further, then hops five
+ * screen — it sneaks a peek, retreats, peeks further, then hops three
  * times diagonally to the centre, growing with each hop. There its label
  * unrolls sideways like a paper roll, opening into a sheet of cut metal
  * (jagged scissor-cut edges, brushed-metal bands, a light sweep) — and
@@ -236,13 +236,13 @@ function AuthCanOverlay({
   /* Sequence timing */
   useEffect(() => {
     if (phase === "peek") {
-      timers.current.push(setTimeout(() => setPhase("hop"), 1300));
+      timers.current.push(setTimeout(() => setPhase("hop"), 1000));
     }
     if (phase === "hop") {
-      timers.current.push(setTimeout(() => setPhase("unroll"), 2550));
+      timers.current.push(setTimeout(() => setPhase("unroll"), 1650));
     }
     if (phase === "unroll") {
-      timers.current.push(setTimeout(() => setPhase("form"), 1100));
+      timers.current.push(setTimeout(() => setPhase("form"), 950));
     }
     return () => {
       timers.current.forEach(clearTimeout);
@@ -401,7 +401,7 @@ function AuthCanOverlay({
                 clipPath: instant || revealed ? SHEET_FULL : SHEET_STRIP,
                 transition: instant
                   ? "none"
-                  : "clip-path 1s cubic-bezier(0.22, 1, 0.36, 1)",
+                  : "clip-path 0.85s cubic-bezier(0.22, 1, 0.36, 1)",
               }}
             >
               {/* One light sweep across the metal as the form lands */}
