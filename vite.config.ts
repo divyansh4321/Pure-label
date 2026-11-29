@@ -8,15 +8,16 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 // Vercel's Supabase integration provides SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY (no VITE_ prefix),
 // so the browser bundle would otherwise see them as undefined. Both values are safe to expose publicly.
-const supabaseUrl =
-  process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-const supabasePublishableKey =
-  process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-  process.env.SUPABASE_PUBLISHABLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  process.env.SUPABASE_ANON_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  "";
+const firstEnv = (...keys: string[]) => keys.map((key) => process.env[key]).find(Boolean) ?? "";
+
+const supabaseUrl = firstEnv("VITE_SUPABASE_URL", "SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL");
+const supabasePublishableKey = firstEnv(
+  "VITE_SUPABASE_PUBLISHABLE_KEY",
+  "SUPABASE_PUBLISHABLE_KEY",
+  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+  "SUPABASE_ANON_KEY",
+  "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+);
 
 export default defineConfig({
   vite: {
