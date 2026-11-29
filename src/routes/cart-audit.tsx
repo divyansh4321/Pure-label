@@ -511,24 +511,30 @@ function CartAuditPage() {
                   <CardContent className="space-y-3 py-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="font-medium">
+                        <p className="text-base leading-snug font-semibold">
                           {r.item.name}
                           {r.item.quantity > 1 ? ` × ${r.item.quantity}` : ""}
                         </p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {[
-                            r.item.brand,
-                            r.item.pack_size,
-                            r.item.price_inr !== null ? `₹${r.item.price_inr}` : null,
-                          ]
+                        <p className="mt-1.5 flex flex-wrap gap-1.5">
+                          {[r.item.brand, r.item.pack_size, r.item.price_inr !== null ? `₹${r.item.price_inr}` : null]
                             .filter(Boolean)
-                            .join(" · ")}
+                            .map((chip, ci) => (
+                              <span
+                                key={ci}
+                                className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+                              >
+                                {chip}
+                              </span>
+                            ))}
                         </p>
                         {r.status === "scored" &&
                           r.matchedName &&
                           r.matchedName.trim().toLowerCase() !== r.item.name.trim().toLowerCase() && (
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              Matched on Open Food Facts: {r.matchedBrand ? `${r.matchedBrand} ` : ""}
+                            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                              <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-primary uppercase">
+                                OFF match
+                              </span>
+                              {r.matchedBrand ? `${r.matchedBrand} ` : ""}
                               {r.matchedName}
                             </p>
                           )}
@@ -553,49 +559,75 @@ function CartAuditPage() {
                           {r.report.alerts.length > 0 && (
                             <div className="space-y-2">
                               {r.report.alerts.map((alert) => (
-                                <p
+                                <div
                                   key={alert.id}
-                                  className="flex items-start gap-2 rounded-lg border border-destructive/45 bg-destructive/6 p-3 text-sm"
+                                  className="flex items-start gap-2.5 rounded-xl border border-destructive/40 bg-destructive/5 p-3"
                                 >
-                                  <ShieldAlert className="mt-0.5 size-4 shrink-0 text-destructive" />
-                                  <span>
-                                    <span className="font-medium">{alert.title}.</span> {alert.detail}
+                                  <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-destructive/10">
+                                    <ShieldAlert className="size-4 text-destructive" />
                                   </span>
-                                </p>
+                                  <span className="text-sm leading-snug">
+                                    <span className="font-semibold">{alert.title}.</span>{" "}
+                                    <span className="text-muted-foreground">{alert.detail}</span>
+                                  </span>
+                                </div>
                               ))}
                             </div>
                           )}
-                          {r.report.flags.length > 0 ? (
-                            <ul className="space-y-1.5">
-                              {r.report.flags.slice(0, 3).map((flag) => (
-                                <li key={flag.id} className="flex items-start gap-2 text-sm">
-                                  <AlertTriangle
-                                    className={`mt-0.5 size-4 shrink-0 ${
-                                      flag.severity === "high"
-                                        ? "text-destructive"
-                                        : flag.severity === "moderate"
-                                          ? "text-warn"
-                                          : "text-muted-foreground"
-                                    }`}
-                                  />
-                                  <span>
-                                    <span className="font-medium">{flag.title}</span>
-                                    <span className="text-muted-foreground"> — {flag.detail}</span>
-                                  </span>
-                                </li>
-                              ))}
-                              {r.report.flags.length > 3 && (
-                                <li className="text-xs text-muted-foreground">
-                                  + {r.report.flags.length - 3} more flags in the full product report
-                                </li>
-                              )}
-                            </ul>
-                          ) : (
-                            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                              <CheckCircle2 className="size-4 text-safe" />
-                              No flagged additives or nutrition concerns for this item.
+                          <div className="overflow-hidden rounded-xl border border-border">
+                            <p className="border-b border-border bg-muted/40 px-3 py-2 text-eyebrow text-muted-foreground">
+                              Why this score
                             </p>
-                          )}
+                            {r.report.flags.length > 0 ? (
+                              <>
+                                <ul className="divide-y divide-border">
+                                  {r.report.flags.slice(0, 3).map((flag) => {
+                                    const parts = flag.detail.split(" — ");
+                                    const value = parts.length > 1 ? parts[0] : null;
+                                    const desc = parts.length > 1 ? parts.slice(1).join(" — ") : flag.detail;
+                                    const sev =
+                                      flag.severity === "high"
+                                        ? { bg: "bg-destructive/10", text: "text-destructive" }
+                                        : flag.severity === "moderate"
+                                          ? { bg: "bg-warn/10", text: "text-warn" }
+                                          : { bg: "bg-muted", text: "text-muted-foreground" };
+                                    return (
+                                      <li key={flag.id} className="flex items-start gap-2.5 px-3 py-2.5">
+                                        <span
+                                          className={`flex size-7 shrink-0 items-center justify-center rounded-lg ${sev.bg}`}
+                                        >
+                                          <AlertTriangle className={`size-4 ${sev.text}`} />
+                                        </span>
+                                        <span className="min-w-0 flex-1">
+                                          <span className="flex flex-wrap items-center gap-2">
+                                            <span className="text-sm leading-snug font-semibold">{flag.title}</span>
+                                            {value && (
+                                              <span className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold tabular-nums">
+                                                {value}
+                                              </span>
+                                            )}
+                                          </span>
+                                          <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
+                                            {desc}
+                                          </span>
+                                        </span>
+                                      </li>
+                                    );
+                                  })}
+                                </ul>
+                                {r.report.flags.length > 3 && (
+                                  <p className="border-t border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                                    + {r.report.flags.length - 3} more flags in the full product report
+                                  </p>
+                                )}
+                              </>
+                            ) : (
+                              <p className="flex items-center gap-2 px-3 py-2.5 text-sm text-muted-foreground">
+                                <CheckCircle2 className="size-4 shrink-0 text-safe" />
+                                No flagged additives or nutrition concerns for this item.
+                              </p>
+                            )}
+                          </div>
 
                           {r.swaps.length > 0 && (
                             <div className="space-y-2 border-t border-border pt-3">
