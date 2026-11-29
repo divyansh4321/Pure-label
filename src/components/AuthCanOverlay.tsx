@@ -395,7 +395,7 @@ function AuthCanOverlay({
               className="absolute inset-0 overflow-hidden"
               style={{
                 background:
-                  "linear-gradient(180deg, rgb(255 255 255 / 0.38) 0%, transparent 16%), linear-gradient(100deg, transparent 28%, rgb(255 255 255 / 0.3) 44%, transparent 60%), repeating-linear-gradient(0deg, rgb(0 0 0 / 0.02) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgb(0 0 0 / 0.035) 0 1px, transparent 1px 3px), linear-gradient(90deg, #a7a8ab 0%, #dfe0e2 10%, #f8f8f9 26%, #c9cacd 44%, #f2f2f3 58%, #b4b5b8 76%, #e3e4e6 90%, #98999c 100%)",
+                  "linear-gradient(180deg, rgb(255 255 255 / 0.42) 0%, transparent 16%), linear-gradient(100deg, transparent 26%, rgb(255 255 255 / 0.38) 43%, transparent 60%), repeating-linear-gradient(0deg, rgb(0 0 0 / 0.025) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgb(0 0 0 / 0.045) 0 1px, transparent 1px 3px), linear-gradient(90deg, #8e8f92 0%, #cfd0d3 10%, #f4f4f5 24%, #a9aaad 40%, #e8e8ea 52%, #fbfbfc 58%, #9c9da0 74%, #d5d6d9 88%, #7f8083 100%)",
                 boxShadow:
                   "inset 22px 0 28px -14px rgb(0 0 0 / 0.42), inset -22px 0 28px -14px rgb(0 0 0 / 0.42), inset 0 14px 22px -12px rgb(0 0 0 / 0.32), inset 0 -14px 22px -12px rgb(0 0 0 / 0.32)",
                 clipPath: instant || revealed ? SHEET_FULL : SHEET_STRIP,
