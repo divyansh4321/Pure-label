@@ -385,9 +385,9 @@ function AuthCanOverlay({
           <div
             className="relative"
             style={{
-              width: "min(680px, 94vw)",
-              height: "min(650px, 92dvh)",
-              filter: "drop-shadow(0 24px 28px rgb(20 20 25 / 0.4))",
+              width: "min(880px, 96vw)",
+              height: "min(620px, 92dvh)",
+              filter: "drop-shadow(0 26px 32px rgb(20 20 25 / 0.45))",
             }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -395,9 +395,9 @@ function AuthCanOverlay({
               className="absolute inset-0 overflow-hidden"
               style={{
                 background:
-                  "linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.22) 45%, transparent 60%), repeating-linear-gradient(90deg, rgb(0 0 0 / 0.025) 0 1px, transparent 1px 3px), linear-gradient(90deg, #b9babd 0%, #e8e9eb 12%, #f5f5f6 30%, #d4d5d8 52%, #f0f0f1 68%, #c6c7ca 88%, #a9aaad 100%)",
+                  "linear-gradient(180deg, rgb(255 255 255 / 0.38) 0%, transparent 16%), linear-gradient(100deg, transparent 28%, rgb(255 255 255 / 0.3) 44%, transparent 60%), repeating-linear-gradient(0deg, rgb(0 0 0 / 0.02) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgb(0 0 0 / 0.035) 0 1px, transparent 1px 3px), linear-gradient(90deg, #a7a8ab 0%, #dfe0e2 10%, #f8f8f9 26%, #c9cacd 44%, #f2f2f3 58%, #b4b5b8 76%, #e3e4e6 90%, #98999c 100%)",
                 boxShadow:
-                  "inset 20px 0 26px -14px rgb(0 0 0 / 0.35), inset -20px 0 26px -14px rgb(0 0 0 / 0.35), inset 0 12px 20px -12px rgb(0 0 0 / 0.28), inset 0 -12px 20px -12px rgb(0 0 0 / 0.28)",
+                  "inset 22px 0 28px -14px rgb(0 0 0 / 0.42), inset -22px 0 28px -14px rgb(0 0 0 / 0.42), inset 0 14px 22px -12px rgb(0 0 0 / 0.32), inset 0 -14px 22px -12px rgb(0 0 0 / 0.32)",
                 clipPath: instant || revealed ? SHEET_FULL : SHEET_STRIP,
                 transition: instant
                   ? "none"
@@ -407,7 +407,7 @@ function AuthCanOverlay({
               {/* One light sweep across the metal as the form lands */}
               {phase === "form" && !instant && (
                 <div
-                  className="sheen-sweep pointer-events-none absolute top-0 left-0 h-full w-1/4 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+                  className="sheen-sweep pointer-events-none absolute top-0 left-0 h-full w-1/4 bg-gradient-to-r from-transparent via-white/35 to-transparent"
                   aria-hidden="true"
                 />
               )}
@@ -447,7 +447,7 @@ function AuthCanOverlay({
 
               {/* The form, standing on the label */}
               {phase === "form" && (
-                <div className="absolute inset-0 flex items-center justify-center p-4 sm:p-8">
+                <div className="absolute inset-0 flex items-center justify-center p-4 sm:p-6">
                   <div className="animate-fade-up max-h-full w-full max-w-sm overflow-y-auto rounded-xl border border-border bg-card p-5 shadow-xl [scrollbar-width:none] sm:p-6 [&::-webkit-scrollbar]:hidden">
                     <div className="flex items-center gap-2.5">
                       <span className="size-4 rounded-full bg-[#e61a27]" aria-hidden="true" />
