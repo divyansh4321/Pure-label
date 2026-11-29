@@ -972,6 +972,23 @@ html.intro-lock .animate-slide-in-left {
 
 /* --- Cart receipt printer --- */
 
+/* The paper feeds out of the printer slot: a clip window grows downward
+   over the whole print (duration set inline to match the print length).
+   Defined before .receipt-tear so the tear-off animation takes over
+   once printing is done. */
+@keyframes paper-emerge {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0% 0);
+  }
+}
+
+.paper-emerge {
+  animation: paper-emerge var(--emerge-duration, 3s) linear both;
+}
+
 /* Each line of the receipt lands like fresh print. */
 @keyframes receipt-line {
   from {
@@ -1019,6 +1036,7 @@ html.intro-lock .animate-slide-in-left {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .paper-emerge,
   .receipt-line,
   .receipt-tear {
     animation: none;

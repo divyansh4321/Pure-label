@@ -78,8 +78,8 @@ function Rule({ delay, double }: { delay: number; double?: boolean }) {
       <div
         className={
           double
-            ? "my-2.5 border-y-[3px] border-double border-black/60"
-            : "my-2.5 border-t border-dashed border-black/40"
+            ? "my-2 border-y-[3px] border-double border-black/60"
+            : "my-2 border-t border-dashed border-black/40"
         }
       />
     </Line>
@@ -127,9 +127,10 @@ export function CartReceipt({
   const [printId, setPrintId] = useState(0);
   const [printed, setPrinted] = useState(false);
 
-  /* Print choreography: header, then one beat per item, totals, stamp. */
-  const perItem = lines.length > 8 ? 120 : 175;
-  const itemsStart = 430;
+  /* Print choreography: header, then one slow beat per item as the
+     paper feeds out of the slot, then totals, then the stamp. */
+  const perItem = lines.length > 8 ? 170 : 260;
+  const itemsStart = 460;
   const itemDelay = (i: number) => itemsStart + i * perItem;
   const totalsDelay = itemsStart + lines.length * perItem + 180;
   const stampDelay = totalsDelay + 380;
@@ -153,7 +154,7 @@ export function CartReceipt({
   return (
     <div key={printId} style={{ perspective: "1200px" }}>
       {/* The printer */}
-      <div className="relative z-20 mx-auto w-[min(470px,94vw)]">
+      <div className="relative z-20 mx-auto w-[min(500px,96vw)]">
         <div className="rounded-2xl bg-gradient-to-b from-zinc-600 via-zinc-800 to-zinc-900 px-5 pt-3 pb-3.5 shadow-xl ring-1 ring-black/50">
           <div className="flex items-center justify-between">
             <span className="font-mono text-[10px] tracking-[0.3em] text-zinc-400">
@@ -173,10 +174,16 @@ export function CartReceipt({
         </div>
       </div>
 
-      {/* The paper, emerging from the slot */}
-      <div className={printed ? "receipt-tear" : undefined}>
+      {/* The paper, feeding out of the slot: the wrapper's clip window
+          grows downward over the whole print, so the sheet physically
+          slides out of the printer while the lines land on it. When the
+          print finishes the same wrapper does the tear-off dip. */}
+      <div
+        className={`paper-emerge${printed ? " receipt-tear" : ""}`}
+        style={{ "--emerge-duration": `${stampDelay}ms` } as React.CSSProperties}
+      >
         <div
-          className="relative z-10 mx-auto -mt-2.5 w-[min(430px,90vw)] px-6 pt-7 pb-9 font-mono text-[13px] leading-relaxed text-zinc-900"
+          className="relative z-10 mx-auto -mt-2.5 w-[min(460px,92vw)] px-6 pt-6 pb-6 font-mono text-[13px] leading-relaxed text-zinc-900"
           style={{
             clipPath: TORN_EDGE,
             transform: "rotateX(2deg)",
@@ -223,23 +230,26 @@ export function CartReceipt({
               const name = (r.item.name.split("|")[0] ?? r.item.name).trim();
               return (
                 <Line key={`${r.item.name}-${i}`} delay={itemDelay(i)}>
-                  <div className="flex items-center gap-1.5 py-[3px]">
-                    <span className="min-w-0 flex-[3] truncate uppercase">
+                  <div className="flex items-start gap-1.5 py-[2px]">
+                    <span className="min-w-0 flex-[3] leading-snug uppercase">
                       {name}
                       {r.item.quantity > 1 ? <span className="text-zinc-500"> ×{r.item.quantity}</span> : null}
                     </span>
-                    <span className="mx-1 min-w-3 flex-[1] border-t-2 border-dotted border-black/25" aria-hidden="true" />
+                    <span
+                      className="mx-1 mt-[9px] min-w-3 flex-[1] border-t-2 border-dotted border-black/25"
+                      aria-hidden="true"
+                    />
                     {r.item.price_inr !== null && (
-                      <span className="text-zinc-500 tabular-nums">₹{r.item.price_inr}</span>
+                      <span className="leading-snug text-zinc-500 tabular-nums">₹{r.item.price_inr}</span>
                     )}
                     {s !== null ? (
                       poor ? (
                         <CircledScore score={s} delay={itemDelay(i) + 220} />
                       ) : (
-                        <span className="px-1.5 font-bold tabular-nums">{s}</span>
+                        <span className="px-1.5 leading-snug font-bold tabular-nums">{s}</span>
                       )
                     ) : (
-                      <span className="px-1.5 text-[11px] tracking-wider text-zinc-500">NO DATA</span>
+                      <span className="px-1.5 text-[11px] leading-snug tracking-wider text-zinc-500">NO DATA</span>
                     )}
                   </div>
                 </Line>
@@ -278,43 +288,48 @@ export function CartReceipt({
 
           <Rule delay={totalsDelay + 170} double />
 
-          {/* The cart score, then its stamp in its own zone below */}
+          {/* The cart score with its stamp beside it — no dead space,
+              nothing covered. */}
           <Line delay={totalsDelay + 240}>
-            {score !== null ? (
-              <p className="flex items-baseline justify-between">
-                <span className="text-[13px] font-bold tracking-[0.2em]">CART SCORE</span>
-                <span className="font-display text-[26px] font-bold tabular-nums">{score}/100</span>
-              </p>
+            {score !== null && stamp ? (
+              <>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[13px] font-bold tracking-[0.2em]">CART SCORE</p>
+                    <p className="mt-1 font-display text-[32px] leading-none font-bold tabular-nums">
+                      {score}/100
+                    </p>
+                  </div>
+                  <div
+                    className={`score-stamp pointer-events-none relative flex size-[92px] shrink-0 rotate-[-10deg] flex-col items-center justify-center rounded-full border-[3px] bg-[#fffef9]/85 text-center shadow-md ${stamp.tone}`}
+                    style={{ animationDelay: `${stampDelay}ms` }}
+                    role="img"
+                    aria-label={`Cart verdict: ${stamp.word}, score ${score} out of 100`}
+                  >
+                    <span
+                      className="pointer-events-none absolute inset-1 rounded-full border border-current opacity-60"
+                      aria-hidden="true"
+                    />
+                    <span className="font-mono text-[7px] font-semibold tracking-[0.22em]">PURELABEL</span>
+                    <span className="font-display text-[17px] leading-tight font-bold tracking-wide">
+                      {stamp.word}
+                    </span>
+                    <span className="font-mono text-[10px] font-semibold">{score}/100</span>
+                  </div>
+                </div>
+                {verdict && (
+                  <p className="mt-2 font-sans text-[12.5px] text-zinc-600 normal-case">{verdict}</p>
+                )}
+              </>
             ) : (
               <p className="text-[12px] text-zinc-600">
                 NO SCORES AVAILABLE — OPEN FOOD FACTS HAS NO USABLE DATA FOR THESE ITEMS YET.
               </p>
             )}
-            {verdict && <p className="mt-1 font-sans text-[12.5px] text-zinc-600 normal-case">{verdict}</p>}
           </Line>
-          {stamp && score !== null && (
-            <div className="relative h-[86px]" aria-hidden={false}>
-              <div
-                className={`score-stamp pointer-events-none absolute -top-2.5 left-1/2 -ml-[52px] flex size-[104px] rotate-[-10deg] flex-col items-center justify-center rounded-full border-[3px] bg-[#fffef9]/85 text-center shadow-md ${stamp.tone}`}
-                style={{ animationDelay: `${stampDelay}ms` }}
-                role="img"
-                aria-label={`Cart verdict: ${stamp.word}, score ${score} out of 100`}
-              >
-                <span
-                  className="pointer-events-none absolute inset-1 rounded-full border border-current opacity-60"
-                  aria-hidden="true"
-                />
-                <span className="font-mono text-[7px] font-semibold tracking-[0.22em]">PURELABEL</span>
-                <span className="font-display text-[19px] leading-tight font-bold tracking-wide">
-                  {stamp.word}
-                </span>
-                <span className="font-mono text-[10px] font-semibold">{score}/100</span>
-              </div>
-            </div>
-          )}
 
           {/* Barcode + sign-off */}
-          <Line delay={score !== null ? stampDelay + 260 : totalsDelay + 320} className="mt-4 text-center">
+          <Line delay={score !== null ? stampDelay + 260 : totalsDelay + 320} className="mt-3 text-center">
             <p className="text-[11px] tracking-[0.3em] text-zinc-600">*** THANK YOU ***</p>
             <div className="mt-3 flex h-11 items-stretch justify-center gap-[2px]" aria-hidden="true">
               {bars.map((w, i) => (
