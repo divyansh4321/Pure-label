@@ -1,19 +1,20 @@
-import { Star } from "lucide-react";
-
 /**
- * The Compare verdict, performed as a KNOCKOUT between the two
- * packets (this replaced the balance scale, which div didn't
- * like): the packets slide in from opposite sides, bump heads —
- * spark! — the loser wobbles dizzily, falls flat on its back
- * with stars circling over it, and the winner does happy bounces
- * as the WINNER stamp slams onto its corner. A tie bumps and
- * wobbles, nobody falls, and an EVEN stamp lands in the middle.
+ * The Compare verdict, performed on a WINNER'S PODIUM (this
+ * replaced the balance scale and the knockout, both retired):
+ * a two-tier podium rises out of the lab table — built from the
+ * room's own colours so it blends into the scene with no colour
+ * difference, with a lit top face, a shaded side face and a soft
+ * shadow so the rise reads 3-D — and the winning packet hops up
+ * onto the No. 1 step under a burst of ingredient-flake confetti
+ * while the loser stays on the floor and slumps. The WINNER
+ * stamp lands on the winner's corner. A tie: the podium rises,
+ * nobody hops, an EVEN stamp lands above it.
  *
- * The packets are the 3-D packet boxes (front / side / top faces,
- * crimped seals) standing on the lab table in the warm room.
- * Choreography is CSS keyframes in styles.css ("Knockout duel");
- * under prefers-reduced-motion the scene rests in its end state.
- * Keyed by the parent on the two barcodes, so a new pair replays.
+ * The packets are the 3-D packet boxes (front / side / top
+ * faces, crimped seals). Choreography is CSS keyframes in
+ * styles.css ("Winner's podium"); under prefers-reduced-motion
+ * the scene rests in its end state. Keyed by the parent on the
+ * two barcodes, so a new pair replays.
  *
  * (Exported as BalanceScale so compare.tsx keeps one import —
  * the scale itself is retired.)
@@ -27,6 +28,13 @@ export type ScaleProduct = {
 
 const CRIMP =
   "repeating-linear-gradient(90deg, rgba(90,75,40,0.16) 0 3px, rgba(255,255,255,0.10) 3px 6px)";
+
+/* Podium colours sampled from the room itself — the tabletop's
+   lit surface, its front tone and its shaded side — so the
+   podium is the same material as the scene, not a pasted object. */
+const TIER_TOP = "linear-gradient(180deg, #f5edd3 0%, #eee1ba 100%)";
+const TIER_FRONT = "linear-gradient(180deg, #ead9b0 0%, #dcc493 78%, #d2ba84 100%)";
+const TIER_SIDE = "linear-gradient(180deg, #c9b183 0%, #b89f6e 100%)";
 
 /** A product photo as a little physical packet: front face with
  *  crimped seals, shaded side and top faces, turned in 3-D. */
@@ -91,47 +99,101 @@ function Packet3D({ product }: { product: ScaleProduct }) {
   );
 }
 
-/** Three little stars circling over the knocked-out packet —
- *  positioned where the packet ends up lying, not where it stood. */
-function DizzyStars() {
+/** One podium tier: front face, a lit top face and a shaded side
+ *  face (skewed strips), so the block has real 3-D form. */
+function Tier({
+  width,
+  height,
+  children,
+}: {
+  width: number;
+  height: number;
+  children?: React.ReactNode;
+}) {
   return (
-    <div
-      className="duel-stars pointer-events-none absolute left-1/2 z-20 -translate-x-1/2"
-      style={{ top: "26px" }}
-      aria-hidden="true"
-    >
-      <div className="duel-stars-spin relative size-[64px]">
-        {[0, 120, 240].map((deg) => (
-          <span
-            key={deg}
-            className="absolute top-1/2 left-1/2"
-            style={{ transform: `translate(-50%, -50%) rotate(${deg}deg) translateY(-26px)` }}
-          >
-            <Star className="size-[15px] fill-amber-400 text-amber-500 drop-shadow-[0_1px_1px_rgba(120,80,0,0.4)]" />
-          </span>
-        ))}
+    <div className="relative mx-auto" style={{ width, height }}>
+      {/* top face */}
+      <span
+        className="absolute right-0 left-[6px] h-[12px]"
+        style={{ top: -12, transform: "skewX(-45deg)", background: TIER_TOP }}
+        aria-hidden="true"
+      />
+      {/* side face */}
+      <span
+        className="absolute top-[-6px] h-full w-[12px]"
+        style={{ right: -12, transform: "skewY(-45deg)", background: TIER_SIDE }}
+        aria-hidden="true"
+      />
+      {/* front face */}
+      <span
+        className="absolute inset-0 shadow-[inset_0_2px_0_rgba(255,255,255,0.5),inset_0_-8px_12px_rgba(120,95,40,0.18)]"
+        style={{ background: TIER_FRONT }}
+        aria-hidden="true"
+      />
+      {children}
+    </div>
+  );
+}
+
+/** The two-tier podium with an engraved "1", rising out of the table. */
+function Podium() {
+  return (
+    <>
+      {/* the shadow it casts on the table as it rises */}
+      <span
+        className="podium-shadow absolute left-1/2 h-[13px] w-[210px] -translate-x-1/2 rounded-[50%] bg-black/25 blur-[7px]"
+        style={{ bottom: 96 }}
+        aria-hidden="true"
+      />
+      <div className="podium-rise absolute left-1/2 -translate-x-1/2" style={{ bottom: 104 }} aria-hidden="true">
+        <div className="podium-lift">
+          <Tier width={108} height={58}>
+            <span
+              className="font-display absolute inset-0 grid place-items-center text-[34px] font-bold"
+              style={{ color: "#a68d54", textShadow: "0 1px 0 rgba(255,255,255,0.55), 0 -1px 1px rgba(90,70,30,0.35)" }}
+            >
+              1
+            </span>
+          </Tier>
+          <Tier width={148} height={24} />
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
-/** The impact spark where the packets bump heads. */
-function BumpSpark() {
+/** A burst of tiny ingredient flakes over the podium as the winner lands. */
+const FLAKE_COLOURS = ["#7fae4c", "#d94f30", "#e8a020", "#f2e3bb", "#8a6d2f", "#c96a2c"];
+function Confetti() {
   return (
-    <div className="duel-spark pointer-events-none absolute top-[64px] left-1/2 z-20 -translate-x-1/2" aria-hidden="true">
-      <svg width="46" height="46" viewBox="0 0 46 46" fill="none">
-        <path
-          d="M23 2v9M23 35v9M2 23h9M35 23h9M8 8l6.5 6.5M31.5 31.5L38 38M38 8l-6.5 6.5M14.5 31.5L8 38"
-          stroke="#e8a020"
-          strokeWidth="3.4"
-          strokeLinecap="round"
-        />
-      </svg>
+    <div className="pointer-events-none absolute left-1/2 z-20" style={{ bottom: 196 }} aria-hidden="true">
+      {Array.from({ length: 14 }, (_, i) => {
+        const spread = ((i * 37) % 96) - 48;
+        const sway = ((i * 23) % 34) - 17;
+        return (
+          <span
+            key={i}
+            className="podium-flake absolute block"
+            style={
+              {
+                left: spread,
+                width: 5 + ((i * 7) % 4),
+                height: 4 + ((i * 5) % 4),
+                borderRadius: i % 3 === 0 ? "50%" : 1.5,
+                background: FLAKE_COLOURS[i % FLAKE_COLOURS.length],
+                "--sway": `${sway}px`,
+                animationDelay: `${1.82 + (i % 5) * 0.06}s`,
+                animationDuration: `${1.35 + ((i * 11) % 50) / 100}s`,
+              } as React.CSSProperties
+            }
+          />
+        );
+      })}
     </div>
   );
 }
 
-function DuelPacket({
+function PodiumPacket({
   product,
   side,
   role,
@@ -141,54 +203,50 @@ function DuelPacket({
   role: "winner" | "loser" | "tie";
 }) {
   const enter = side === "left" ? "duel-enter-l" : "duel-enter-r";
-  const bump = side === "left" ? "duel-bump-l" : "duel-bump-r";
+  // the hop carries the winner from its floor spot to the podium top
+  const hopVars =
+    role === "winner"
+      ? ({
+          "--hop-x": side === "left" ? "118px" : "-118px",
+          "--hop-y": "-79px",
+        } as React.CSSProperties)
+      : undefined;
   return (
     <div
-      className="absolute bottom-[46px] w-[132px]"
-      style={side === "left" ? { left: "calc(50% - 168px)" } : { left: "calc(50% + 36px)" }}
+      className="absolute bottom-[46px] w-[128px]"
+      style={side === "left" ? { left: "calc(50% - 182px)" } : { left: "calc(50% + 54px)" }}
     >
       <div className={enter}>
-        <div className={bump}>
-          <div className="relative flex justify-center [perspective:800px]">
-            {role === "loser" && <DizzyStars />}
-            {role === "winner" && (
-              <div className={side === "left" ? "duel-winner-bounce" : "duel-winner-bounce"}>
-                <div className="relative">
-                  <Packet3D product={product} />
-                  <div
-                    className="score-stamp pointer-events-none absolute -top-4 -right-7 z-20 flex size-[64px] rotate-[-10deg] flex-col items-center justify-center rounded-full border-[3px] border-safe bg-card/90 text-center text-safe shadow-lg"
-                    style={{ animationDelay: "2.95s" }}
-                    aria-hidden="true"
-                  >
-                    <span className="pointer-events-none absolute inset-1 rounded-full border border-current opacity-60" />
-                    <span className="font-display text-[11px] leading-tight font-bold tracking-wide">WINNER</span>
-                    <span className="font-mono text-[8.5px] font-semibold">{product.score}/100</span>
-                  </div>
-                </div>
-              </div>
-            )}
-            {role === "loser" && (
-              <div className="duel-wobble">
-                <div className="duel-fall relative" style={{ transformOrigin: "50% 100%" }}>
-                  <Packet3D product={product} />
-                </div>
-              </div>
-            )}
-            {role === "tie" && (
-              <div className="duel-wobble-gentle">
+        <div className="relative flex justify-center">
+          {role === "winner" && (
+            <div className="podium-hop" style={hopVars}>
+              <div className="relative">
                 <Packet3D product={product} />
+                <div
+                  className="score-stamp pointer-events-none absolute -top-4 -right-7 z-20 flex size-[64px] rotate-[-10deg] flex-col items-center justify-center rounded-full border-[3px] border-safe bg-card/90 text-center text-safe shadow-lg"
+                  style={{ animationDelay: "2s" }}
+                  aria-hidden="true"
+                >
+                  <span className="pointer-events-none absolute inset-1 rounded-full border border-current opacity-60" />
+                  <span className="font-display text-[11px] leading-tight font-bold tracking-wide">WINNER</span>
+                  <span className="font-mono text-[8.5px] font-semibold">{product.score}/100</span>
+                </div>
               </div>
-            )}
-          </div>
+            </div>
+          )}
+          {role === "loser" && (
+            <div className="podium-slump">
+              <Packet3D product={product} />
+            </div>
+          )}
+          {role === "tie" && (
+            <div className="duel-wobble-gentle">
+              <Packet3D product={product} />
+            </div>
+          )}
         </div>
       </div>
-      {/* contact shadow on the table (stretches flat when the loser lands) */}
-      <span
-        className={`mx-auto mt-[7px] block h-[10px] w-[96px] rounded-[50%] bg-black/25 blur-[5px] ${
-          role === "loser" ? "duel-shadow-flat" : ""
-        }`}
-        aria-hidden="true"
-      />
+      <span className="mx-auto mt-[7px] block h-[10px] w-[96px] rounded-[50%] bg-black/25 blur-[5px]" aria-hidden="true" />
       <p className="mt-2 text-center text-xs leading-tight font-medium [text-shadow:0_1px_0_rgba(255,255,255,0.5)]">
         <span className="line-clamp-2">{product.name}</span>
         <span className="mt-0.5 block font-mono text-[11px] text-zinc-600 tabular-nums">{product.score}/100</span>
@@ -209,12 +267,12 @@ export function BalanceScale({
   const winnerProduct = winner === "a" ? a : winner === "b" ? b : null;
   return (
     <div
-      className="relative mx-auto h-[330px] w-full max-w-[640px] overflow-hidden rounded-xl select-none"
+      className="relative mx-auto h-[352px] w-full max-w-[640px] overflow-hidden rounded-xl select-none"
       role="img"
       aria-label={
         winner === "tie"
-          ? `${a.name} and ${b.name} bump heads: dead even, nobody is knocked out`
-          : `${a.name} versus ${b.name}: ${winnerProduct?.name} wins by knockout`
+          ? `${a.name} and ${b.name}: dead even — the podium stays empty`
+          : `${a.name} versus ${b.name}: ${winnerProduct?.name} takes the top step of the podium`
       }
     >
       {/* the warm room + lab table (same setting as the rest of the site) */}
@@ -245,15 +303,16 @@ export function BalanceScale({
 
       <p className="text-eyebrow absolute top-3 right-0 left-0 z-20 text-center text-zinc-500">Winner takes all</p>
 
-      <BumpSpark />
-      <DuelPacket product={a} side="left" role={winner === "tie" ? "tie" : winner === "a" ? "winner" : "loser"} />
-      <DuelPacket product={b} side="right" role={winner === "tie" ? "tie" : winner === "b" ? "winner" : "loser"} />
+      <Podium />
+      {winner !== "tie" && <Confetti />}
+      <PodiumPacket product={a} side="left" role={winner === "tie" ? "tie" : winner === "a" ? "winner" : "loser"} />
+      <PodiumPacket product={b} side="right" role={winner === "tie" ? "tie" : winner === "b" ? "winner" : "loser"} />
 
       {winner === "tie" && (
-        <div className="absolute top-[86px] left-1/2 z-20 -translate-x-1/2" aria-hidden="true">
+        <div className="absolute top-[64px] left-1/2 z-20 -translate-x-1/2" aria-hidden="true">
           <div
             className="score-stamp pointer-events-none relative flex size-[76px] rotate-[-10deg] flex-col items-center justify-center rounded-full border-[3px] border-zinc-400 bg-card/90 text-center text-zinc-500 shadow-lg"
-            style={{ animationDelay: "1.7s" }}
+            style={{ animationDelay: "1.5s" }}
           >
             <span className="pointer-events-none absolute inset-1 rounded-full border border-current opacity-60" />
             <span className="font-mono text-[6px] font-semibold tracking-[0.22em]">PURELABEL</span>
