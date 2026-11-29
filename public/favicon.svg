@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="oklch(0.42 0.09 152)" />
+  <path
+    d="M23 8c-6.5.5-12 4.5-13.5 11.5C11 14 15.5 10 20.5 9 15 12 11.5 16.5 11 22c6-.5 11-6.5 12-14Z"
+    transform="translate(10 10) scale(2)"
+    fill="oklch(0.98 0.01 95)"
+  />
+  <path
+    d="M32 54c3-10 10-19 19-25"
+    fill="none"
+    stroke="oklch(0.42 0.09 152)"
+    stroke-linecap="round"
+    stroke-width="2.8"
+  />
+</svg>
