@@ -424,6 +424,7 @@ export function compareProducts(a: ProductData, b: ProductData, profile: HealthP
   const NUTRIENT_FIELD = { sugar: "sugars", salt: "salt", satfat: "satFat", fat: "fat" } as const;
   for (const key of Object.keys(FLAG_LIMITS)) {
     const lim = FLAG_LIMITS[key];
+    if (!lim) continue;
     const field = NUTRIENT_FIELD[key as keyof typeof NUTRIENT_FIELD];
     const fa = flagsA.find((f) => f.key === key);
     const fb = flagsB.find((f) => f.key === key);
