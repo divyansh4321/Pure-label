@@ -16,7 +16,7 @@ import {
   UserCog,
   X,
 } from "lucide-react";
-import { ScoreDial } from "@/components/ScoreDial";
+import { CartReceipt } from "@/components/CartReceipt";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -508,88 +508,18 @@ function CartAuditPage() {
 
           {results && summary && (
             <div className="space-y-6">
-              <Card className="animate-pop-in overflow-hidden">
-                <div className="flex flex-col gap-6 p-6 md:flex-row md:items-center">
-                  <div className="flex-1">
-                    <p className="text-eyebrow text-muted-foreground">Cart Report · {PLATFORM_LABEL[effectivePlatform]}</p>
-                    <h2 className="mt-1 text-2xl leading-tight font-semibold">Your cart, audited</h2>
-                    {summary.score !== null ? (
-                      <p className="mt-3 text-sm text-muted-foreground">{verdictFor(summary.score)}</p>
-                    ) : (
-                      <p className="mt-3 text-sm text-muted-foreground">
-                        None of the items could be scored — Open Food Facts has no usable data for them
-                        yet. They are listed below with the reason for each.
-                      </p>
-                    )}
-                    <div className="mt-4 flex flex-wrap gap-2 text-sm">
-                      <Badge variant="secondary">
-                        {summary.scoredLines} of {summary.itemLines} items scored
-                      </Badge>
-                      {summary.noDataLines > 0 && <Badge variant="outline">{summary.noDataLines} no data</Badge>}
-                      <Badge variant="outline">{summary.totalQuantity} units total</Badge>
-                      {summary.totalValueInr !== null && (
-                        <Badge variant="outline">Cart value ≈ ₹{summary.totalValueInr.toLocaleString("en-IN")}</Badge>
-                      )}
-                    </div>
-                    {bands.total > 0 && (
-                      <div className="mt-5 max-w-md">
-                        <div className="flex h-2.5 overflow-hidden rounded-full bg-muted">
-                          {bands.clean > 0 && (
-                            <div
-                              style={{ width: `${(bands.clean / bands.total) * 100}%`, background: "var(--color-safe)" }}
-                            />
-                          )}
-                          {bands.moderate > 0 && (
-                            <div
-                              style={{
-                                width: `${(bands.moderate / bands.total) * 100}%`,
-                                background: "var(--color-warn)",
-                              }}
-                            />
-                          )}
-                          {bands.poor > 0 && (
-                            <div
-                              style={{
-                                width: `${(bands.poor / bands.total) * 100}%`,
-                                background: "var(--color-destructive)",
-                              }}
-                            />
-                          )}
-                        </div>
-                        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                          <span>
-                            <span
-                              className="mr-1.5 inline-block size-2 rounded-full"
-                              style={{ background: "var(--color-safe)" }}
-                            />
-                            Clean × {bands.clean}
-                          </span>
-                          <span>
-                            <span
-                              className="mr-1.5 inline-block size-2 rounded-full"
-                              style={{ background: "var(--color-warn)" }}
-                            />
-                            Caution × {bands.moderate}
-                          </span>
-                          <span>
-                            <span
-                              className="mr-1.5 inline-block size-2 rounded-full"
-                              style={{ background: "var(--color-destructive)" }}
-                            />
-                            High concern × {bands.poor}
-                          </span>
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                  {summary.score !== null && (
-                    <ScoreDial
-                      score={summary.score}
-                      band={summary.score >= 75 ? "clean" : summary.score >= 45 ? "moderate" : "poor"}
-                    />
-                  )}
-                </div>
-              </Card>
+              <CartReceipt
+                platformLabel={PLATFORM_LABEL[effectivePlatform]}
+                verdict={summary.score !== null ? verdictFor(summary.score) : null}
+                score={summary.score}
+                itemLines={summary.itemLines}
+                scoredLines={summary.scoredLines}
+                noDataLines={summary.noDataLines}
+                totalQuantity={summary.totalQuantity}
+                totalValueInr={summary.totalValueInr}
+                bands={bands}
+                lines={sortedResults}
+              />
 
               {sortedResults.map((r, i) => (
                 <Card

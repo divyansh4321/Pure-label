@@ -969,3 +969,62 @@ html.intro-lock .animate-slide-in-left {
     animation: none;
   }
 }
+
+/* --- Cart receipt printer --- */
+
+/* Each line of the receipt lands like fresh print. */
+@keyframes receipt-line {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.receipt-line {
+  animation: receipt-line 0.28s ease-out both;
+}
+
+/* The red marker circle draws itself around a bad score. */
+@keyframes marker-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.marker-circle {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: marker-draw 0.45s ease-out both;
+}
+
+/* The finished receipt tears off with a tiny dip. */
+@keyframes receipt-tear {
+  0% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: translateY(3.5px);
+  }
+  100% {
+    transform: translateY(1px);
+  }
+}
+
+.receipt-tear {
+  animation: receipt-tear 0.35s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .receipt-line,
+  .receipt-tear {
+    animation: none;
+  }
+  .marker-circle {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
