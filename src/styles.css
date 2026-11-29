@@ -596,34 +596,34 @@ html.intro-lock .animate-slide-in-left {
   will-change: transform, opacity;
 }
 
-/* The packet strains against the perforation for a beat before it rips. */
-@keyframes intro-strain {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  25% {
-    transform: translateX(-3.5px);
-  }
-  75% {
-    transform: translateX(3.5px);
-  }
-}
-
-.intro-strain {
-  animation: intro-strain 0.11s linear 5;
-}
-
-/* A green flash runs along the seam at the instant the paper gives way. */
-@keyframes intro-ripflash {
-  0% {
-    opacity: 0.9;
-  }
-  100% {
+/* Crack lines shoot across the label just before it breaks apart. */
+@keyframes intro-cracks-in {
+  from {
     opacity: 0;
   }
+  to {
+    opacity: 1;
+  }
 }
 
-.intro-ripflash {
-  animation: intro-ripflash 0.55s ease-out both;
+.intro-cracks {
+  animation: intro-cracks-in 0.22s ease-out both;
+}
+
+/* Each piece shudders for a split second before it breaks free and falls. */
+@keyframes intro-shake {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(1.5px, -1px) rotate(0.4deg);
+  }
+  75% {
+    transform: translate(-1.5px, 1px) rotate(-0.4deg);
+  }
+}
+
+.intro-shake {
+  animation: intro-shake 0.13s linear both;
 }

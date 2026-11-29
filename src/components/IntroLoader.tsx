@@ -1,48 +1,119 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Check, Scissors } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
 
 /*
  * PureLabel intro — the homepage opens sealed inside a giant printed food
- * label. While the counter climbs 0 → 100, the label is examined: nutrition
- * rows are read off one by one and two additives in the ingredient list get
- * flagged. At 100 a VERIFIED stamp slams onto the packet — then the page
- * tears open along the packet's perforation line and the site is revealed.
+ * label, and the label breaks apart to let you in.
  *
- * The tear: the full label sheet is rendered twice, each copy clipped to one
- * side of a jagged seam (CSS clip-path polygons built from the same seam
- * points, so the two halves match perfectly). On exit the halves pull apart
- * with a slight rotation and a drop shadow that follows the torn edge.
+ * Sequence:
+ * 1. Examination (~1.2 s): nutrition rows are read off one by one and two
+ *    additives in the ingredient list get flagged. No percentage counter —
+ *    the checking-off is the progress.
+ * 2. A VERIFIED stamp slams onto the packet.
+ * 3. Crack lines shoot across the label along its section boundaries.
+ * 4. The label breaks into five big pieces (header, nutrition panel,
+ *    ingredients panel, two base pieces). Each piece shakes, cracks free,
+ *    rotates and falls away with gravity — revealing the live homepage
+ *    through the holes, piece by piece.
  *
- * Behaviour (same contract as before):
- * - ~1.7 s count, stamp, tear. Click / tap skips straight to the tear.
+ * Technique: the full label sheet is rendered once per piece, each copy
+ * clipped to that piece's polygon (CSS clip-path). Neighbouring polygons
+ * overlap by ~0.6% so no hairline gaps can appear; identical content makes
+ * the overlaps invisible.
+ *
+ * Behaviour:
+ * - Click / tap anywhere skips straight to the breaking.
  * - Once per browser session (sessionStorage flag); `?intro=1` forces a
  *   replay for demos. Never plays with prefers-reduced-motion.
  * - An inline head script (routes/index.tsx) adds `intro-seen` to <html>
- *   before first paint for returning visitors, and a CSS failsafe hides the
- *   veil after 6 s if JavaScript never runs (cancelled once it does).
+ *   before first paint for returning visitors, and a CSS failsafe hides
+ *   the veil after 6 s if JavaScript never runs (cancelled once it does).
  */
 
 const FLAG = "purelabel.intro.v1";
-const DURATION = 1700;
+const DURATION = 1150;
 
-type Phase = "play" | "stamp" | "tear" | "gone";
+type Phase = "play" | "stamp" | "crack" | "break" | "gone";
 
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-/* Jagged tear seam: y positions (%) at 13 evenly spaced x points. */
-const SEAM_Y = [50, 47.6, 51.8, 48.4, 52.4, 49.1, 50.8, 47.9, 51.5, 48.8, 52.1, 49.4, 50];
+/* ---- Piece geometry -------------------------------------------------------
+ * Shared jagged edges between the five pieces (x%, y%):
+ *  A: header bottom (full width)      B: nutrition | ingredients divider
+ *  C: panels bottom (full width)      D: divider inside the base band
+ */
+type Pt = readonly [number, number];
+const EDGE_A: Pt[] = [
+  [0, 16.5], [14, 17.8], [27, 16.2], [41, 17.5], [55, 16.4], [68, 17.9], [82, 16.6], [100, 17.4],
+];
+const EDGE_B: Pt[] = [
+  [52.5, 16.9], [51.2, 29], [53.4, 41], [51.8, 54], [52.6, 67.9],
+];
+const EDGE_C: Pt[] = [
+  [0, 67.8], [15, 66.6], [29, 68.4], [44, 67.1], [58, 68.6], [73, 67.3], [87, 68.2], [100, 67.5],
+];
+const EDGE_D: Pt[] = [
+  [58.4, 67.9], [57.4, 79], [59.2, 90], [58.2, 100],
+];
+/* Extra decorative crack branches inside two panels. */
+const BRANCH_1: Pt[] = [
+  [27, 16.9], [23.5, 29], [26.5, 43],
+];
+const BRANCH_2: Pt[] = [
+  [73, 67.6], [77.5, 54], [74, 41],
+];
 
-function seamPolygons() {
-  const pts = SEAM_Y.map((y, i) => `${((i * 100) / (SEAM_Y.length - 1)).toFixed(2)}% ${y}%`);
-  const top = `polygon(0% 0%, 100% 0%, ${[...pts].reverse().join(", ")})`;
-  // Bottom copy overlaps the seam by 0.6% so no hairline gap can appear.
-  const ptsUp = SEAM_Y.map(
-    (y, i) => `${((i * 100) / (SEAM_Y.length - 1)).toFixed(2)}% ${(y - 0.6).toFixed(2)}%`,
-  );
-  const bottom = `polygon(${ptsUp.join(", ")}, 100% 100%, 0% 100%)`;
-  const line = SEAM_Y.map((y, i) => `${(i * 100) / (SEAM_Y.length - 1)},${y}`).join(" ");
-  return { top, bottom, line };
+const fmt = (pts: Pt[]) => pts.map(([x, y]) => `${x}% ${y}%`).join(", ");
+const shift = (pts: Pt[], dx: number, dy: number): Pt[] =>
+  pts.map(([x, y]) => [x + dx, y + dy] as const);
+const upTo = (pts: Pt[], xMax: number) => pts.filter(([x]) => x <= xMax);
+const from = (pts: Pt[], xMin: number) => pts.filter(([x]) => x >= xMin);
+const line = (pts: Pt[]) => pts.map(([x, y]) => `${x},${y}`).join(" ");
+
+interface Piece {
+  clip: string;
+  fall: string;
+  delay: number;
 }
+
+const PIECES: Piece[] = [
+  {
+    // Header band
+    clip: `polygon(0% 0%, 100% 0%, ${fmt([...EDGE_A].reverse())})`,
+    fall: "translate(-1%, 108%) rotate(2.5deg)",
+    delay: 0,
+  },
+  {
+    // Nutrition panel
+    clip: `polygon(${fmt(shift(upTo(EDGE_A, 55), 0, -0.6))}, ${fmt(shift(EDGE_B, 0.6, 0))}, ${fmt(
+      [...shift(upTo(EDGE_C, 58), 0, 0.6)].reverse(),
+    )}, 0% 100%, 0% 0%)`,
+    fall: "translate(-2.5%, 114%) rotate(-4.5deg)",
+    delay: 120,
+  },
+  {
+    // Ingredients panel
+    clip: `polygon(${fmt(shift(from(EDGE_A, 41), 0, -0.6))}, 100% 0%, 100% 100%, ${fmt(
+      [...shift(from(EDGE_C, 44), 0, 0.6)].reverse(),
+    )}, ${fmt([...shift(EDGE_B, -0.6, 0)].reverse())})`,
+    fall: "translate(2.5%, 110%) rotate(5deg)",
+    delay: 240,
+  },
+  {
+    // Base — left
+    clip: `polygon(0% 0%, ${fmt(shift(upTo(EDGE_C, 58), 0, -0.6))}, ${fmt(shift(EDGE_D, 0.6, 0))}, 58.2% 100%, 0% 100%)`,
+    fall: "translate(-3%, 116%) rotate(-7deg)",
+    delay: 360,
+  },
+  {
+    // Base — right
+    clip: `polygon(${fmt(shift(from(EDGE_C, 58), 0, -0.6))}, 100% 0%, 100% 100%, 58.2% 100%, ${fmt(
+      [...shift(EDGE_D, -0.6, 0)].reverse(),
+    )})`,
+    fall: "translate(3%, 112%) rotate(6deg)",
+    delay: 480,
+  },
+];
 
 const ROWS = [
   { label: "Energy", value: "512 kcal", note: "Checked", at: 10, flag: false },
@@ -55,8 +126,38 @@ const ROWS = [
 const BARCODE_BG =
   "repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 7px, transparent 7px 9px, currentColor 9px 10px, transparent 10px 14px, currentColor 14px 17px, transparent 17px 19px)";
 
-function LabelSheet({ progress, stamped }: { progress: number; stamped: boolean }) {
-  const seam = seamPolygons();
+function CrackLines() {
+  const paths = [EDGE_A, EDGE_B, EDGE_C, EDGE_D, BRANCH_1, BRANCH_2];
+  return (
+    <svg
+      className="intro-cracks pointer-events-none absolute inset-0 h-full w-full text-foreground/55"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      {paths.map((pts, i) => (
+        <polyline
+          key={i}
+          points={line(pts)}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={i < 4 ? 1.4 : 1}
+          vectorEffect="non-scaling-stroke"
+        />
+      ))}
+    </svg>
+  );
+}
+
+function LabelSheet({
+  progress,
+  stamped,
+  cracked,
+}: {
+  progress: number;
+  stamped: boolean;
+  cracked: boolean;
+}) {
   const complete = progress >= 100;
   return (
     <div className="bg-grid-paper absolute inset-0 flex flex-col bg-background px-5 py-6 sm:px-10 sm:py-8">
@@ -149,47 +250,32 @@ function LabelSheet({ progress, stamped }: { progress: number; stamped: boolean 
 
       {/* Packet footer */}
       <div className="flex items-end justify-between gap-6">
-        <div className="pb-2 sm:pb-4">
+        <div className="pb-1">
           <p className="font-mono text-xs tracking-[0.18em] text-foreground uppercase">
             {complete ? "Examination complete" : "Examining packet…"}
           </p>
           <p className="mt-2 font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
-            {complete ? "Tearing open" : "Click anywhere to skip"}
+            {complete ? "Breaking the seal" : "Click anywhere to skip"}
           </p>
         </div>
-        <p
-          className={`font-display text-[5.5rem] leading-[0.78] font-semibold [font-variant-numeric:tabular-nums] transition-colors duration-500 sm:text-[10rem] ${
-            complete ? "text-primary" : "text-foreground"
-          }`}
-          aria-hidden="true"
-        >
-          {Math.round(progress)}
-          <span className="align-top text-[0.32em] text-primary">%</span>
+        <p className="hidden text-right font-mono text-[10px] leading-relaxed tracking-[0.18em] text-muted-foreground uppercase sm:block">
+          Sealed packet
+          <br />
+          Do not accept if broken
         </p>
       </div>
 
-      {/* Perforation along the tear seam */}
-      <svg
-        className="pointer-events-none absolute inset-0 h-full w-full text-muted-foreground/50"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <polyline points={seam.line} fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="1.6 1.2" vectorEffect="non-scaling-stroke" />
-      </svg>
-      <p className="absolute top-[46%] right-5 flex -translate-y-full items-center gap-1.5 font-mono text-[10px] tracking-[0.22em] text-muted-foreground uppercase sm:right-10">
-        <Scissors className="size-3" /> Tear here
-      </p>
-
-      {/* Verification stamp — printed on the packet, so it tears with it */}
+      {/* Verification stamp — printed on the packet, so it breaks with it */}
       {stamped && (
-        <div className="intro-stamp absolute top-[38%] left-1/2 -translate-x-1/2 sm:left-auto sm:right-[16%] sm:translate-x-0">
+        <div className="intro-stamp absolute top-[38%] left-1/2 -translate-x-1/2 sm:right-[16%] sm:left-auto sm:translate-x-0">
           <div className="rounded-md border-[3px] border-primary px-5 py-3 text-center text-primary">
             <p className="font-display text-2xl font-bold tracking-[0.08em] uppercase sm:text-3xl">Verified</p>
             <p className="mt-0.5 font-mono text-[9px] tracking-[0.24em] uppercase">PureLabel safety check · Passed</p>
           </div>
         </div>
       )}
+
+      {cracked && <CrackLines />}
     </div>
   );
 }
@@ -199,7 +285,6 @@ export function IntroLoader() {
   const [progress, setProgress] = useState(0);
   const skipRef = useRef<(() => void) | null>(null);
   const veilRef = useRef<HTMLDivElement>(null);
-  const seam = useMemo(seamPolygons, []);
 
   useIsoLayoutEffect(() => {
     const root = document.documentElement;
@@ -225,21 +310,21 @@ export function IntroLoader() {
 
     let raf = 0;
     let startAt = 0;
-    let torn = false;
+    let broken = false;
     const timers: ReturnType<typeof setTimeout>[] = [];
 
-    const tear = () => {
-      if (torn) return;
-      torn = true;
+    const breakOpen = () => {
+      if (broken) return;
+      broken = true;
       cancelAnimationFrame(raf);
       setProgress(100);
-      setPhase("tear");
+      setPhase("break");
       root.classList.remove("intro-lock");
-      timers.push(setTimeout(() => setPhase("gone"), 1350));
+      timers.push(setTimeout(() => setPhase("gone"), 1450));
     };
 
     const finish = () => {
-      if (torn) return;
+      if (broken) return;
       cancelAnimationFrame(raf);
       setProgress(100);
       try {
@@ -248,7 +333,8 @@ export function IntroLoader() {
         /* private mode — the intro simply replays next visit */
       }
       setPhase("stamp");
-      timers.push(setTimeout(tear, 640));
+      timers.push(setTimeout(() => setPhase("crack"), 420));
+      timers.push(setTimeout(breakOpen, 780));
     };
     skipRef.current = () => {
       try {
@@ -256,7 +342,7 @@ export function IntroLoader() {
       } catch {
         /* ignore */
       }
-      tear();
+      breakOpen();
     };
 
     const tick = (now: number) => {
@@ -294,60 +380,8 @@ export function IntroLoader() {
 
   if (phase === "gone") return null;
 
-  const tearing = phase === "tear";
-  const straining = phase === "stamp";
-
-  /*
-   * Three beats of motion:
-   * - stamp: the packet is pulled taut — both halves creep apart around
-   *   their right-hand corners and the seam starts to gape, with shadow.
-   * - tear: the rip bursts from the left corner — a fast snap easing with
-   *   a long drift, halves rotating away as they fly off.
-   */
-  const half = (clip: string, isTop: boolean) => {
-    let transform = "translate(0%, 0%) rotate(0deg)";
-    let duration = "500ms";
-    let timing = "cubic-bezier(0.22, 1, 0.36, 1)";
-    let delay = "0ms";
-    if (straining) {
-      transform = isTop
-        ? "translate(-0.4%, -1.6%) rotate(0.5deg)"
-        : "translate(0.4%, 1.6%) rotate(-0.5deg)";
-      duration = "620ms";
-    }
-    if (tearing) {
-      transform = isTop
-        ? "translate(-3%, -92%) rotate(3.4deg)"
-        : "translate(3%, 92%) rotate(-3deg)";
-      duration = "1050ms";
-      timing = "cubic-bezier(0.16, 1, 0.3, 1)";
-      delay = isTop ? "0ms" : "55ms";
-    }
-    return (
-      <div
-        className="absolute inset-0 transition-transform"
-        style={{
-          transform,
-          transformOrigin: isTop ? "100% 0%" : "100% 100%",
-          transitionDuration: duration,
-          transitionTimingFunction: timing,
-          transitionDelay: delay,
-          filter: tearing
-            ? "drop-shadow(0 26px 30px rgb(38 52 40 / 0.45))"
-            : straining
-              ? "drop-shadow(0 10px 16px rgb(38 52 40 / 0.28))"
-              : "none",
-        }}
-      >
-        <div
-          className={`absolute inset-0 ${straining ? "intro-strain" : ""}`}
-          style={{ clipPath: clip }}
-        >
-          <LabelSheet progress={progress} stamped={phase !== "play"} />
-        </div>
-      </div>
-    );
-  };
+  const breaking = phase === "break";
+  const cracked = phase === "crack" || breaking;
 
   return (
     <div
@@ -357,25 +391,30 @@ export function IntroLoader() {
       aria-label="PureLabel is examining a packet"
       onClick={() => skipRef.current?.()}
     >
-      {half(seam.top, true)}
-      {half(seam.bottom, false)}
-      {/* The rip line flashes green for a split second as the paper gives way */}
-      {tearing && (
-        <svg
-          className="intro-ripflash pointer-events-none absolute inset-0 h-full w-full text-primary"
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          aria-hidden="true"
+      {PIECES.map((piece, i) => (
+        <div
+          key={i}
+          className="absolute inset-0 transition-transform"
+          style={{
+            transform: breaking ? piece.fall : "translate(0%, 0%) rotate(0deg)",
+            transformOrigin: "50% 45%",
+            transitionDuration: "780ms",
+            transitionTimingFunction: "cubic-bezier(0.55, 0, 1, 1)",
+            transitionDelay: breaking ? `${piece.delay + 90}ms` : "0ms",
+            filter: breaking ? "drop-shadow(0 24px 24px rgb(38 52 40 / 0.4))" : "none",
+          }}
         >
-          <polyline
-            points={seam.line}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-      )}
+          <div
+            className={`absolute inset-0 ${breaking ? "intro-shake" : ""}`}
+            style={{
+              clipPath: piece.clip,
+              animationDelay: breaking ? `${piece.delay}ms` : "0ms",
+            }}
+          >
+            <LabelSheet progress={progress} stamped={phase !== "play"} cracked={cracked} />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
