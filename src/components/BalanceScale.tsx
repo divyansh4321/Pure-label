@@ -34,17 +34,18 @@ function Packet3D({ product }: { product: ScaleProduct }) {
   return (
     <div className="[perspective:700px]">
       <div
-        className="relative h-[106px] w-[88px]"
-        style={{ transform: "rotateY(-13deg) rotateX(3deg)", transformStyle: "preserve-3d" }}
+        className="relative h-[106px] w-[92px]"
+        style={{ transform: "rotateY(-26deg) rotateX(7deg)", transformStyle: "preserve-3d" }}
       >
-        {/* side face (right) */}
+        {/* side face (right) — deep enough, and the packet turned far
+            enough, for the thickness to actually read on screen */}
         <div
-          className="absolute top-0 h-full w-[12px]"
+          className="absolute top-0 h-full w-[22px]"
           style={{
             left: "100%",
             transformOrigin: "0 50%",
-            transform: "translateZ(6px) rotateY(90deg)",
-            background: "linear-gradient(180deg, #ddd3b4 0%, #c9bc94 55%, #b3a37c 100%)",
+            transform: "translateZ(11px) rotateY(90deg)",
+            background: "linear-gradient(180deg, #d5c9a6 0%, #bfb088 55%, #a08c60 100%)",
           }}
           aria-hidden="true"
         >
@@ -52,12 +53,12 @@ function Packet3D({ product }: { product: ScaleProduct }) {
         </div>
         {/* top face */}
         <div
-          className="absolute left-0 h-[12px] w-full"
+          className="absolute left-0 h-[22px] w-full"
           style={{
             bottom: "100%",
             transformOrigin: "50% 100%",
-            transform: "translateZ(6px) rotateX(-90deg)",
-            background: "linear-gradient(90deg, #efe8d0, #ddd2ae)",
+            transform: "translateZ(11px) rotateX(-90deg)",
+            background: "linear-gradient(90deg, #f2ebd4, #d8cba4)",
           }}
           aria-hidden="true"
         />
@@ -65,7 +66,7 @@ function Packet3D({ product }: { product: ScaleProduct }) {
         <div
           className="absolute inset-0 overflow-hidden rounded-[5px] border border-black/10"
           style={{
-            transform: "translateZ(6px)",
+            transform: "translateZ(11px)",
             background: "linear-gradient(165deg, #fffef9 0%, #f4efdd 70%, #e9e1c8 100%)",
             boxShadow: "inset 0 0 18px rgba(120,100,50,0.12)",
           }}
@@ -301,16 +302,16 @@ export function BalanceScale({
       {/* the verdict stamp */}
       {winnerProduct ? (
         <div
-          className={`score-stamp pointer-events-none absolute top-[132px] z-20 flex size-[96px] rotate-[-10deg] flex-col items-center justify-center rounded-full border-[3px] border-safe bg-card/90 text-center text-safe shadow-lg ${
-            winner === "a" ? "left-[3%]" : "right-[3%]"
+          className={`score-stamp pointer-events-none absolute top-[196px] z-20 flex size-[76px] rotate-[-10deg] flex-col items-center justify-center rounded-full border-[3px] border-safe bg-card/90 text-center text-safe shadow-lg ${
+            winner === "a" ? "left-[4px]" : "right-[4px]"
           }`}
           style={{ animationDelay: "3s" }}
           aria-hidden="true"
         >
           <span className="pointer-events-none absolute inset-1 rounded-full border border-current opacity-60" />
-          <span className="font-mono text-[7px] font-semibold tracking-[0.22em]">PURELABEL</span>
-          <span className="font-display text-[18px] leading-tight font-bold tracking-wide">WINNER</span>
-          <span className="font-mono text-[10px] font-semibold">{winnerProduct.score}/100</span>
+          <span className="font-mono text-[6px] font-semibold tracking-[0.22em]">PURELABEL</span>
+          <span className="font-display text-[14px] leading-tight font-bold tracking-wide">WINNER</span>
+          <span className="font-mono text-[9px] font-semibold">{winnerProduct.score}/100</span>
         </div>
       ) : (
         <div className="absolute top-[132px] left-1/2 z-20 -translate-x-1/2" aria-hidden="true">
