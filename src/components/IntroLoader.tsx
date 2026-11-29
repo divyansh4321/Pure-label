@@ -11,8 +11,8 @@ import { Check } from "lucide-react";
  *    the checking-off is the progress.
  * 2. A VERIFIED stamp slams onto the packet.
  * 3. Crack lines shoot across the label along its section boundaries.
- * 4. The label breaks into five big pieces (header, nutrition panel,
- *    ingredients panel, two base pieces). Each piece shakes, cracks free,
+ * 4. The label breaks into eight pieces (two header pieces, two nutrition
+ *    pieces, the ingredients panel, three base pieces). Each piece shakes, cracks free,
  *    rotates and falls away with gravity — revealing the live homepage
  *    through the holes, piece by piece.
  *
@@ -38,9 +38,11 @@ type Phase = "play" | "stamp" | "crack" | "break" | "gone";
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /* ---- Piece geometry -------------------------------------------------------
- * Shared jagged edges between the five pieces (x%, y%):
+ * Shared jagged edges between the eight pieces (x%, y%):
  *  A: header bottom (full width)      B: nutrition | ingredients divider
- *  C: panels bottom (full width)      D: divider inside the base band
+ *  C: panels bottom (full width)      E: divider inside the header band
+ *  H: divider inside the nutrition panel
+ *  F, G: dividers inside the base band
  */
 type Pt = readonly [number, number];
 const EDGE_A: Pt[] = [
@@ -49,11 +51,26 @@ const EDGE_A: Pt[] = [
 const EDGE_B: Pt[] = [
   [52.5, 16.9], [51.2, 29], [53.4, 41], [51.8, 54], [52.6, 67.9],
 ];
+const B_TOP: Pt[] = [
+  [52.5, 16.9], [51.2, 29], [53.4, 41], [52.8, 42.4],
+];
+const B_BOT: Pt[] = [
+  [52.8, 42.4], [51.8, 54], [52.6, 67.9],
+];
 const EDGE_C: Pt[] = [
   [0, 67.8], [15, 66.6], [29, 68.4], [44, 67.1], [58, 68.6], [73, 67.3], [87, 68.2], [100, 67.5],
 ];
-const EDGE_D: Pt[] = [
-  [58.4, 67.9], [57.4, 79], [59.2, 90], [58.2, 100],
+const EDGE_E: Pt[] = [
+  [47, 0], [46.2, 8], [47.8, 17.2],
+];
+const EDGE_H: Pt[] = [
+  [0, 42.3], [13, 41.4], [26, 42.8], [39, 41.8], [52.8, 42.4],
+];
+const EDGE_F: Pt[] = [
+  [34.2, 67.6], [33.2, 79], [35, 90], [34.2, 100.5],
+];
+const EDGE_G: Pt[] = [
+  [66.2, 67.4], [65.2, 79], [67, 90], [66.2, 100.5],
 ];
 /* Extra decorative crack branches inside two panels. */
 const BRANCH_1: Pt[] = [
@@ -78,40 +95,66 @@ interface Piece {
 
 const PIECES: Piece[] = [
   {
-    // Header band
-    clip: `polygon(0% 0%, 100% 0%, ${fmt([...EDGE_A].reverse())})`,
-    fall: "translate(-1%, 108%) rotate(2.5deg)",
+    // Header — left (masthead)
+    clip: `polygon(0% 0%, 47% 0%, ${fmt(shift(EDGE_E.slice(1), 0.6, 0))}, ${fmt(
+      [...upTo(EDGE_A, 41)].reverse(),
+    )})`,
+    fall: "translate(-2%, 110%) rotate(-3deg)",
     delay: 0,
   },
   {
-    // Nutrition panel
-    clip: `polygon(${fmt(shift(upTo(EDGE_A, 55), 0, -0.6))}, ${fmt(shift(EDGE_B, 0.6, 0))}, ${fmt(
-      [...shift(upTo(EDGE_C, 58), 0, 0.6)].reverse(),
-    )}, 0% 100%, 0% 0%)`,
-    fall: "translate(-2.5%, 114%) rotate(-4.5deg)",
-    delay: 120,
+    // Header — right (barcode)
+    clip: `polygon(47% 0%, 100% 0%, ${fmt([...from(EDGE_A, 41)].reverse())}, ${fmt(
+      [...shift(EDGE_E, -0.6, 0)].reverse(),
+    )})`,
+    fall: "translate(2%, 108%) rotate(3.5deg)",
+    delay: 100,
+  },
+  {
+    // Nutrition — upper rows
+    clip: `polygon(${fmt(shift(upTo(EDGE_A, 55), 0, -0.6))}, ${fmt(shift(B_TOP, 0.6, 0))}, ${fmt(
+      [...shift(EDGE_H, 0, 0.6)].reverse(),
+    )})`,
+    fall: "translate(-2.5%, 112%) rotate(-5deg)",
+    delay: 200,
   },
   {
     // Ingredients panel
     clip: `polygon(${fmt(shift(from(EDGE_A, 41), 0, -0.6))}, 100% 0%, 100% 100%, ${fmt(
       [...shift(from(EDGE_C, 44), 0, 0.6)].reverse(),
     )}, ${fmt([...shift(EDGE_B, -0.6, 0)].reverse())})`,
-    fall: "translate(2.5%, 110%) rotate(5deg)",
-    delay: 240,
+    fall: "translate(2.5%, 110%) rotate(5.5deg)",
+    delay: 310,
+  },
+  {
+    // Nutrition — lower rows
+    clip: `polygon(${fmt(shift(EDGE_H, 0, -0.6))}, ${fmt(shift(B_BOT, 0.6, 0))}, ${fmt(
+      [...shift(upTo(EDGE_C, 58), 0, 0.6)].reverse(),
+    )})`,
+    fall: "translate(-1.5%, 115%) rotate(4deg)",
+    delay: 420,
   },
   {
     // Base — left
-    clip: `polygon(0% 0%, ${fmt(shift(upTo(EDGE_C, 58), 0, -0.6))}, ${fmt(shift(EDGE_D, 0.6, 0))}, 58.2% 100%, 0% 100%)`,
-    fall: "translate(-3%, 116%) rotate(-7deg)",
-    delay: 360,
+    clip: `polygon(${fmt(shift(upTo(EDGE_C, 29), 0, -0.6))}, ${fmt(shift(EDGE_F, 0.6, 0))}, 0% 100%)`,
+    fall: "translate(-3%, 116%) rotate(-6deg)",
+    delay: 560,
+  },
+  {
+    // Base — middle
+    clip: `polygon(${fmt(shift(upTo(from(EDGE_C, 29), 73), 0, -0.6))}, ${fmt(
+      shift(EDGE_G, 0.6, 0),
+    )}, 34.2% 100%, ${fmt([...shift(EDGE_F, -0.6, 0)].reverse())})`,
+    fall: "translate(0%, 118%) rotate(2.5deg)",
+    delay: 660,
   },
   {
     // Base — right
-    clip: `polygon(${fmt(shift(from(EDGE_C, 58), 0, -0.6))}, 100% 0%, 100% 100%, 58.2% 100%, ${fmt(
-      [...shift(EDGE_D, -0.6, 0)].reverse(),
+    clip: `polygon(${fmt(shift(from(EDGE_C, 58), 0, -0.6))}, 100% 100%, 66.2% 100%, ${fmt(
+      [...shift(EDGE_G, -0.6, 0)].reverse(),
     )})`,
-    fall: "translate(3%, 112%) rotate(6deg)",
-    delay: 480,
+    fall: "translate(3%, 113%) rotate(6.5deg)",
+    delay: 760,
   },
 ];
 
@@ -127,7 +170,7 @@ const BARCODE_BG =
   "repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 7px, transparent 7px 9px, currentColor 9px 10px, transparent 10px 14px, currentColor 14px 17px, transparent 17px 19px)";
 
 function CrackLines() {
-  const paths = [EDGE_A, EDGE_B, EDGE_C, EDGE_D, BRANCH_1, BRANCH_2];
+  const paths = [EDGE_A, EDGE_B, EDGE_C, EDGE_E, EDGE_H, EDGE_F, EDGE_G, BRANCH_1, BRANCH_2];
   return (
     <svg
       className="intro-cracks pointer-events-none absolute inset-0 h-full w-full text-foreground/55"
@@ -141,7 +184,7 @@ function CrackLines() {
           points={line(pts)}
           fill="none"
           stroke="currentColor"
-          strokeWidth={i < 4 ? 1.4 : 1}
+          strokeWidth={i < 7 ? 1.4 : 1}
           vectorEffect="non-scaling-stroke"
         />
       ))}
@@ -320,7 +363,7 @@ export function IntroLoader() {
       setProgress(100);
       setPhase("break");
       root.classList.remove("intro-lock");
-      timers.push(setTimeout(() => setPhase("gone"), 1450));
+      timers.push(setTimeout(() => setPhase("gone"), 1950));
     };
 
     const finish = () => {
@@ -398,7 +441,7 @@ export function IntroLoader() {
           style={{
             transform: breaking ? piece.fall : "translate(0%, 0%) rotate(0deg)",
             transformOrigin: "50% 45%",
-            transitionDuration: "780ms",
+            transitionDuration: "950ms",
             transitionTimingFunction: "cubic-bezier(0.55, 0, 1, 1)",
             transitionDelay: breaking ? `${piece.delay + 90}ms` : "0ms",
             filter: breaking ? "drop-shadow(0 24px 24px rgb(38 52 40 / 0.4))" : "none",
