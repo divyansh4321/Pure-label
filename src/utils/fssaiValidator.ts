@@ -128,8 +128,14 @@ export function validateFssaiNumber(
   else errors.push(`First digit must be 1 (State licence) or 2 (Central licence), got "${first}".`);
 
   stateCode = number.slice(1, 3);
-  stateName = FSSAI_STATE_CODES[stateCode] ?? null;
-  if (!stateName) errors.push(`Digits 2–3 ("${stateCode}") are not a recognised Indian state code.`);
+  if (stateCode === "00" && number.startsWith("100")) {
+    // "00" is the FSSAI HQ code: Central licences carry no state code by design.
+    licenceKind = "central";
+    stateName = "Central (FSSAI HQ)";
+  } else {
+    stateName = FSSAI_STATE_CODES[stateCode] ?? null;
+    if (!stateName) errors.push(`Digits 2–3 ("${stateCode}") are not a recognised Indian state code.`);
+  }
 
   const yearDigits = number.slice(3, 5);
   const yearNum = Number(yearDigits);
@@ -140,7 +146,7 @@ export function validateFssaiNumber(
   }
 
   let stateMatchesManufacturer: boolean | null = null;
-  if (manufacturerState && stateCode) {
+  if (manufacturerState && stateCode && stateCode !== "00") {
     const printed = stateCodeFor(manufacturerState);
     if (printed) {
       stateMatchesManufacturer = printed === stateCode;
