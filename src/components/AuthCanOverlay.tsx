@@ -338,7 +338,7 @@ function AuthCanOverlay({
   }
 
   const inputCls =
-    "h-11 border-0 border-b border-border bg-transparent px-0 shadow-none focus-visible:ring-0 focus-visible:border-primary rounded-none";
+    "h-11 border-0 border-b border-foreground/35 bg-transparent px-0 text-foreground shadow-none placeholder:text-foreground/40 focus-visible:border-primary focus-visible:ring-0 rounded-none";
 
   return (
     <div
@@ -445,29 +445,39 @@ function AuthCanOverlay({
                 <X className="size-4" />
               </button>
 
-              {/* The form, standing on the label */}
+              {/* The form, printed on the label itself — no card. A soft
+                  light band behind the text is the can's printed label
+                  area, so the words stay readable on the brushed metal. */}
               {phase === "form" && (
                 <div className="absolute inset-0 flex items-center justify-center p-4 sm:p-6">
-                  <div className="animate-fade-up max-h-full w-full max-w-sm overflow-y-auto rounded-xl border border-border bg-card p-5 shadow-xl [scrollbar-width:none] sm:p-6 [&::-webkit-scrollbar]:hidden">
+                  <div
+                    className="pointer-events-none absolute inset-y-4 left-1/2 w-[min(500px,94%)] -translate-x-1/2"
+                    style={{
+                      background:
+                        "radial-gradient(ellipse 62% 58% at 50% 46%, rgb(255 255 255 / 0.38) 0%, rgb(255 255 255 / 0.2) 52%, rgb(255 255 255 / 0) 78%)",
+                    }}
+                    aria-hidden="true"
+                  />
+                  <div className="animate-fade-up relative max-h-full w-full max-w-sm overflow-y-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     <div className="flex items-center gap-2.5">
                       <span className="size-4 rounded-full bg-[#e61a27]" aria-hidden="true" />
-                      <p className="font-mono text-[10px] tracking-[0.24em] text-muted-foreground uppercase">
+                      <p className="font-mono text-[10px] tracking-[0.24em] text-foreground/60 uppercase">
                         Diet Coke presents
                       </p>
                     </div>
                     <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-foreground">
                       {mode === "signin" ? "Sign in" : "Create your account"}
                     </h2>
-                    <p className="mt-1.5 text-sm text-muted-foreground">
+                    <p className="mt-1.5 text-sm text-foreground/65">
                       {mode === "signin"
                         ? "Pick up exactly where you left off — your profile and scans are waiting."
                         : "Save your allergies, conditions and every product you scan."}
                     </p>
 
                     {sent ? (
-                      <div className="animate-pop-in mt-6 rounded-lg border border-border bg-background p-4 text-sm">
+                      <div className="animate-pop-in mt-6 rounded-lg border border-foreground/20 bg-white/45 p-4 text-sm">
                         <p className="font-medium text-foreground">Check your inbox</p>
-                        <p className="mt-1 text-muted-foreground">
+                        <p className="mt-1 text-foreground/65">
                           We sent a confirmation link to {email}. Click it to activate your
                           account, then sign in.
                         </p>
@@ -487,7 +497,7 @@ function AuthCanOverlay({
                         <form onSubmit={submit} className="mt-4 space-y-3">
                           {mode === "signup" && (
                             <div className="space-y-1.5">
-                              <Label htmlFor="can-name" className="text-xs text-muted-foreground">
+                              <Label htmlFor="can-name" className="font-mono text-[10px] tracking-[0.18em] text-foreground/60 uppercase">
                                 Name
                               </Label>
                               <Input
@@ -500,7 +510,7 @@ function AuthCanOverlay({
                             </div>
                           )}
                           <div className="space-y-1.5">
-                            <Label htmlFor="can-email" className="text-xs text-muted-foreground">
+                            <Label htmlFor="can-email" className="font-mono text-[10px] tracking-[0.18em] text-foreground/60 uppercase">
                               Email
                             </Label>
                             <Input
@@ -515,7 +525,7 @@ function AuthCanOverlay({
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <Label htmlFor="can-password" className="text-xs text-muted-foreground">
+                            <Label htmlFor="can-password" className="font-mono text-[10px] tracking-[0.18em] text-foreground/60 uppercase">
                               Password
                             </Label>
                             <Input
@@ -540,9 +550,9 @@ function AuthCanOverlay({
                           </Button>
                         </form>
 
-                        <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground">
-                          <span className="h-px flex-1 bg-border" /> or{" "}
-                          <span className="h-px flex-1 bg-border" />
+                        <div className="my-4 flex items-center gap-3 text-xs text-foreground/55">
+                          <span className="h-px flex-1 bg-foreground/25" /> or{" "}
+                          <span className="h-px flex-1 bg-foreground/25" />
                         </div>
 
                         <Button
@@ -550,12 +560,12 @@ function AuthCanOverlay({
                           variant="outline"
                           disabled={busy}
                           onClick={google}
-                          className="hover-press h-11 w-full gap-2.5 font-normal"
+                          className="hover-press h-11 w-full gap-2.5 border-foreground/25 bg-white/70 font-normal text-foreground hover:bg-white/90"
                         >
                           <GoogleMark /> Continue with Google
                         </Button>
 
-                        <p className="mt-4 text-sm text-muted-foreground">
+                        <p className="mt-4 text-sm text-foreground/65">
                           {mode === "signin" ? "New to PureLabel?" : "Already have an account?"}{" "}
                           <button
                             type="button"
