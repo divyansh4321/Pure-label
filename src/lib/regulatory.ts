@@ -57,12 +57,12 @@ export const REGULATORY: Record<string, RegulatoryInfo> = {
   },
   E952: {
     regions: [
-      { region: "IN", status: "allowed" },
+      { region: "IN", status: "banned" },
       { region: "EU", status: "allowed" },
       { region: "US", status: "banned" },
     ],
-    note: "The US banned the sweetener cyclamate in 1970 over bladder-tumour findings in rats; the EU and India still permit it within limits.",
-    source: "US FDA ban, 1970 · EU Reg. 1333/2008 · FSSAI permitted sweeteners",
+    note: "India removed cyclamate from its permitted additives in 2016, in the same order that removed potassium bromate; the US banned it in 1970. Only the EU still permits it, within limits.",
+    source: "FSSAI final additives list, Jun 2016 · US FDA ban, 1970 · EU Reg. 1333/2008",
   },
   E102: {
     regions: [

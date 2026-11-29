@@ -193,7 +193,7 @@ export const ADDITIVES: AdditiveInfo[] = [
     aliases: ["e952", "cyclamic acid", "sodium cyclamate"],
     category: "Sweetener",
     risk: "high",
-    concern: "Banned in the US; bladder-tumour findings in animal studies.",
+    concern: "Banned in the US and removed from India's permitted list in 2016; bladder-tumour findings in animal studies.",
   },
   {
     code: "E954",
