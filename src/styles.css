@@ -543,3 +543,50 @@
     animation: none;
   }
 }
+
+/* --- Intro loader (homepage, once per session) --- */
+
+/* Failsafe: even if JavaScript never runs, the veil clears itself. */
+@keyframes intro-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.intro-veil {
+  animation: intro-failsafe 0.5s ease 4.5s forwards;
+}
+
+/* Returning visitor (flag set by the inline head script): no veil at all. */
+html.intro-seen .intro-veil {
+  display: none;
+}
+
+/* While the intro plays: lock scroll and hold the hero entrance animations
+   at their first frame, so they unfold as the curtain opens. */
+html.intro-lock {
+  overflow: hidden;
+}
+
+html.intro-lock .animate-fade-up,
+html.intro-lock .animate-pop-in,
+html.intro-lock .animate-slide-in-left {
+  animation-play-state: paused;
+}
+
+@keyframes intro-phrase-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.intro-phrase {
+  animation: intro-phrase-in 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}

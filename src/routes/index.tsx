@@ -4,11 +4,21 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ScoreDial } from "@/components/ScoreDial";
 import { Reveal } from "@/components/Reveal";
+import { IntroLoader } from "@/components/IntroLoader";
 import heroImage from "@/assets/hero-scan.jpg";
 import { FLAGS, STEPS, TESTIMONIALS } from "@/lib/home-content";
 
 export const Route = createFileRoute("/")({
   head: () => ({
+    scripts: [
+      {
+        // Runs before first paint: if the intro already played this session
+        // (or the visitor prefers reduced motion), mark <html> so CSS hides
+        // the IntroLoader veil with no flash. `?intro=1` forces a replay.
+        children:
+          'try{var q=new URLSearchParams(location.search);if(!q.has("intro")&&(sessionStorage.getItem("purelabel.intro.v1")||window.matchMedia("(prefers-reduced-motion: reduce)").matches)){document.documentElement.classList.add("intro-seen")}}catch(e){}',
+      },
+    ],
     links: [{ rel: "preload", as: "image", href: heroImage }],
     meta: [
       { title: "PureLabel — scan groceries, see the real safety score" },
@@ -32,6 +42,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   return (
     <>
+      <IntroLoader />
       <section className="border-b border-border">
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 lg:grid-cols-2 lg:py-24">
           <div>
