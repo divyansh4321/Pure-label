@@ -1,5 +1,16 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LogOut, ScanLine, User } from "lucide-react";
+import {
+  BookOpen,
+  FlaskConical,
+  Home,
+  LogOut,
+  Receipt,
+  Scale,
+  ScanLine,
+  Search,
+  User,
+  type LucideIcon,
+} from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,14 +25,15 @@ import { displayNameOf, useAuth } from "@/lib/auth";
 import { useAuthOverlay } from "@/components/AuthCanOverlay";
 import { Logo } from "@/components/Logo";
 
-const links = [
-  { to: "/scan", label: "Scan" },
-  { to: "/cart-audit", label: "Cart Audit" },
-  { to: "/compare", label: "Compare" },
-  { to: "/search", label: "Search products" },
-  { to: "/profile", label: "Health profile" },
-  { to: "/database", label: "Additive index" },
-] as const;
+const links: { to: string; label: string; icon: LucideIcon; exact?: boolean }[] = [
+  { to: "/", label: "Home", icon: Home, exact: true },
+  { to: "/scan", label: "Scan", icon: ScanLine },
+  { to: "/cart-audit", label: "Cart Audit", icon: Receipt },
+  { to: "/compare", label: "Compare", icon: Scale },
+  { to: "/search", label: "Search products", icon: Search },
+  { to: "/profile", label: "Health profile", icon: FlaskConical },
+  { to: "/database", label: "Additive index", icon: BookOpen },
+];
 
 function AccountArea() {
   const { user, loading, signOut } = useAuth();
@@ -101,30 +113,53 @@ function AccountArea() {
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
-        <Link to="/" className="group flex items-center gap-2.5">
-          <Logo size={32} />
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-5">
+        <Link to="/" className="group flex shrink-0 items-center gap-2.5">
+          <Logo size={30} />
           <span className="font-display text-lg font-semibold tracking-tight transition-colors group-hover:text-primary">
             Pure<span className="text-primary">Label</span>
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">
-          {links.map((l, i) => (
+        {/* Desktop: one tidy row — icon + label, the current page in a green pill */}
+        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Main">
+          {links.map((l) => (
             <Link
               key={l.to}
               to={l.to}
-              style={{ animationDelay: `${i * 70}ms` }}
-              className="animate-fade-up underline-sweep rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-              activeProps={{ className: "bg-secondary text-foreground" }}
+              activeOptions={{ exact: l.exact === true }}
+              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              activeProps={{ className: "bg-primary/10 font-medium text-primary hover:bg-primary/10 hover:text-primary" }}
             >
+              <l.icon className="size-4 shrink-0" />
               {l.label}
             </Link>
           ))}
         </nav>
 
-        <AccountArea />
+        <div className="flex shrink-0 items-center border-l border-border pl-3">
+          <AccountArea />
+        </div>
       </div>
+
+      {/* Smaller screens: the same menu as a scrollable row of chips */}
+      <nav
+        className="flex gap-1.5 overflow-x-auto px-5 pb-2.5 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
+        aria-label="Main"
+      >
+        {links.map((l) => (
+          <Link
+            key={l.to}
+            to={l.to}
+            activeOptions={{ exact: l.exact === true }}
+            className="flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[13px] whitespace-nowrap text-muted-foreground transition-colors"
+            activeProps={{ className: "border-primary/40 bg-primary/10 font-medium text-primary" }}
+          >
+            <l.icon className="size-3.5 shrink-0" />
+            {l.label}
+          </Link>
+        ))}
+      </nav>
     </header>
   );
 }
