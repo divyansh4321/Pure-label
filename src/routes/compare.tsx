@@ -335,6 +335,7 @@ function ValueCell({ row, side }: { row: CompareRow; side: Side }) {
       </div>
     );
   }
+  const flag = side === "a" ? row.flagA : row.flagB;
   return (
     <div className={`flex flex-col justify-center px-4 py-3.5 ${align} ${isWinner ? "bg-safe/10" : ""}`}>
       <span
@@ -347,6 +348,16 @@ function ValueCell({ row, side }: { row: CompareRow; side: Side }) {
       </span>
       {isWinner && (
         <span className="text-[10px] font-semibold tracking-wider text-safe uppercase">Better</span>
+      )}
+      {flag && (
+        <span
+          className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase ${
+            flag === "extreme" ? "bg-destructive/15 text-destructive" : "bg-warn/15 text-warn"
+          }`}
+        >
+          <AlertTriangle className="size-3" />
+          {flag === "extreme" ? "Extreme" : "High"}
+        </span>
       )}
     </div>
   );
@@ -434,6 +445,9 @@ function ComparePage() {
   const sameProduct = !!productA && !!productB && productA.barcode === productB.barcode;
   const winnerSide: Side | null = comparison && comparison.winner !== "tie" ? comparison.winner : null;
   const winnerWins = comparison ? (comparison.winner === "a" ? comparison.winsA : comparison.winsB) : 0;
+  const loserWins = comparison ? (comparison.winner === "a" ? comparison.winsB : comparison.winsA) : 0;
+  const winnerPoints = comparison ? (comparison.winner === "a" ? comparison.pointsA : comparison.pointsB) : 0;
+  const loserPoints = comparison ? (comparison.winner === "a" ? comparison.pointsB : comparison.pointsA) : 0;
 
   return (
     <div className="mx-auto max-w-6xl px-5 pt-14 pb-16">
@@ -527,12 +541,8 @@ function ComparePage() {
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {winnerSide
-                    ? `${comparison.winnerName} takes ${winnerWins} of ${comparison.comparedRows} comparisons${
-                        comparison.ties > 0 ? `, with ${comparison.ties} tied` : ""
-                      }.`
-                    : `Dead even — ${comparison.winsA} wins each across ${comparison.comparedRows} comparisons${
-                        comparison.ties > 0 ? `, plus ${comparison.ties} tied` : ""
-                      }.`}{" "}
+                    ? `${comparison.winnerName} wins on weighted points, ${winnerPoints} to ${loserPoints} (rows won ${winnerWins}–${loserWins}). Major risks — sugar, salt and your profile — count more than minor differences, and extreme values carry extra penalties.`
+                    : `Dead even on weighted points, ${comparison.pointsA} to ${comparison.pointsB} — neither product pulls ahead once major risks are weighed.`}{" "}
                   Rows marked “No data” were left out of the verdict.
                 </p>
                 {comparison.topReasons.length > 0 && (
@@ -590,6 +600,24 @@ function ComparePage() {
                       <ScoreDial score={sideData.report.score} band={sideData.report.band} size={120} />
                     </div>
                     <p className="mt-2 max-w-xs text-xs text-muted-foreground">{sideData.report.headline}</p>
+                    {(side === "a" ? comparison.flagsA : comparison.flagsB).length > 0 && (
+                      <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+                        {(side === "a" ? comparison.flagsA : comparison.flagsB).map((f) => (
+                          <Badge
+                            key={f.key}
+                            variant="outline"
+                            className={
+                              f.level === "extreme"
+                                ? "gap-1 border-destructive/40 bg-destructive/10 font-normal text-destructive"
+                                : "gap-1 border-warn/40 bg-warn/10 font-normal text-warn"
+                            }
+                          >
+                            <AlertTriangle className="size-3" />
+                            {f.level === "extreme" ? "Extreme" : "High"} {f.label.toLowerCase()} · {f.display}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               );
@@ -638,7 +666,12 @@ function ComparePage() {
           <p className="text-xs text-muted-foreground">
             Data from Open Food Facts, matched by barcode or name. Where a product has no reported value,
             the row shows “No data” and is excluded from the verdict — nothing is guessed. Scores use the
-            same PureLabel engine as barcode scans, including your health profile.
+            same PureLabel engine as barcode scans, including your health profile. The verdict uses
+            weighted points, not a simple row count: sugar, salt and personal-profile safety weigh most,
+            and any nutrient above the UK Food Standards Agency “high” (red traffic-light) level is flagged
+            — an extreme value costs extra points, and costs double when it is also at least twice the
+            other product's amount, so one serious risk is never cancelled out by several minor wins. The
+            same rules apply to every product.
           </p>
         </div>
       )}

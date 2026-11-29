@@ -3,6 +3,17 @@ import { profileIsEmpty, type HealthProfile } from "./profile";
 
 export type RowWinner = "a" | "b" | "tie" | "na";
 
+/** "high" = above the UK FSA red traffic-light level; "extreme" = far above it. */
+export type FlagLevel = "high" | "extreme";
+
+export type NutrientFlag = {
+  key: string;
+  label: string;
+  level: FlagLevel;
+  /** e.g. "56.3 g / 100 g" */
+  display: string;
+};
+
 export type CompareRow = {
   key: string;
   label: string;
@@ -10,6 +21,10 @@ export type CompareRow = {
   displayB: string;
   winner: RowWinner;
   detail?: string;
+  /** Red-flag level of side A's value on this row, when it crosses a limit. */
+  flagA?: FlagLevel;
+  /** Red-flag level of side B's value on this row, when it crosses a limit. */
+  flagB?: FlagLevel;
 };
 
 export type CompareSection = {
@@ -25,6 +40,12 @@ export type ComparisonResult = {
   rows: CompareRow[];
   winsA: number;
   winsB: number;
+  /** Weighted verdict points (major risks count more; red flags subtract). */
+  pointsA: number;
+  pointsB: number;
+  /** Nutrients whose per-100 g value crosses a high/extreme limit, per side. */
+  flagsA: NutrientFlag[];
+  flagsB: NutrientFlag[];
   ties: number;
   /** Rows that could actually be compared (winner !== "na"). */
   comparedRows: number;
@@ -45,6 +66,44 @@ type ReasonCandidate = {
 };
 
 const NO_DATA = "No data";
+
+/**
+ * Universal red-flag limits per 100 g — the same for every product.
+ * "high" follows the UK Food Standards Agency red traffic-light thresholds;
+ * "extreme" is set well beyond them. A flag never depends on the other
+ * product: it marks an objectively large amount.
+ */
+const FLAG_LIMITS: Record<string, { label: string; digits: number; high: number; extreme: number }> = {
+  sugar: { label: "Sugar", digits: 1, high: 22.5, extreme: 40 },
+  salt: { label: "Salt", digits: 2, high: 1.5, extreme: 2.5 },
+  satfat: { label: "Saturated fat", digits: 1, high: 5, extreme: 10 },
+  fat: { label: "Total fat", digits: 1, high: 17.5, extreme: 30 },
+};
+
+function flagLevel(key: string, v: number | null): FlagLevel | undefined {
+  const lim = FLAG_LIMITS[key];
+  if (!lim || v === null) return undefined;
+  if (v > lim.extreme) return "extreme";
+  if (v > lim.high) return "high";
+  return undefined;
+}
+
+/** How much each row counts in the verdict — major risks outweigh minor wins. */
+const ROW_WEIGHTS: Record<string, number> = {
+  score: 3,
+  profile: 3,
+  sugar: 3,
+  salt: 3,
+  satfat: 2,
+  fat: 1,
+  protein: 1,
+  fiber: 1,
+  energy: 1,
+  additives: 2,
+  "additives-risky": 2,
+  nova: 2,
+  nutriscore: 2,
+};
 
 function roundTo(value: number, digits: number): number {
   const f = 10 ** digits;
@@ -75,10 +134,16 @@ function nutrientRow(args: {
 }): { row: CompareRow; reason: ReasonCandidate | null } {
   const { key, label, va, vb, lowerBetter, unit, digits } = args;
   const display = (v: number | null) => (v === null ? NO_DATA : `${v.toFixed(digits)} ${unit}`);
+  const flagA = flagLevel(key, va);
+  const flagB = flagLevel(key, vb);
+  const flags = {
+    ...(flagA ? { flagA } : {}),
+    ...(flagB ? { flagB } : {}),
+  };
 
   if (va === null || vb === null) {
     return {
-      row: { key, label, displayA: display(va), displayB: display(vb), winner: "na" },
+      row: { key, label, displayA: display(va), displayB: display(vb), winner: "na", ...flags },
       reason: null,
     };
   }
@@ -86,7 +151,7 @@ function nutrientRow(args: {
   const ra = roundTo(va, digits);
   const rb = roundTo(vb, digits);
   if (ra === rb) {
-    return { row: { key, label, displayA: display(va), displayB: display(vb), winner: "tie" }, reason: null };
+    return { row: { key, label, displayA: display(va), displayB: display(vb), winner: "tie", ...flags }, reason: null };
   }
 
   const aWins = lowerBetter ? ra < rb : ra > rb;
@@ -103,7 +168,7 @@ function nutrientRow(args: {
   const text = lowerBetter ? args.reasonLess(pctLess(winnerValue, loserValue)) : args.reasonMore(pctMore(winnerValue, loserValue));
 
   return {
-    row: { key, label, displayA: display(va), displayB: display(vb), winner: side },
+    row: { key, label, displayA: display(va), displayB: display(vb), winner: side, ...flags },
     reason: { side, gap, text },
   };
 }
@@ -334,15 +399,79 @@ export function compareProducts(a: ProductData, b: ProductData, profile: HealthP
   ];
   const rows = sections.flatMap((s) => s.rows);
 
-  // --- Verdict ------------------------------------------------------------------
+  // --- Red flags (universal limits — identical for every product) --------------
+  const flagsFor = (n: ProductData["nutrients"]): NutrientFlag[] => {
+    const values: Record<string, number | null> = {
+      sugar: n.sugars,
+      salt: n.salt,
+      satfat: n.satFat,
+      fat: n.fat,
+    };
+    const out: NutrientFlag[] = [];
+    for (const [key, lim] of Object.entries(FLAG_LIMITS)) {
+      const v = values[key] ?? null;
+      const level = flagLevel(key, v);
+      if (level && v !== null) {
+        out.push({ key, label: lim.label, level, display: `${v.toFixed(lim.digits)} g / 100 g` });
+      }
+    }
+    return out;
+  };
+  const flagsA = flagsFor(a.nutrients);
+  const flagsB = flagsFor(b.nutrients);
+
+  // An extreme flag on one side only is a top-tier reason for the other side.
+  const NUTRIENT_FIELD = { sugar: "sugars", salt: "salt", satfat: "satFat", fat: "fat" } as const;
+  for (const key of Object.keys(FLAG_LIMITS)) {
+    const lim = FLAG_LIMITS[key];
+    const field = NUTRIENT_FIELD[key as keyof typeof NUTRIENT_FIELD];
+    const fa = flagsA.find((f) => f.key === key);
+    const fb = flagsB.find((f) => f.key === key);
+    if (fa?.level === "extreme" && fb?.level !== "extreme") {
+      const other = b.nutrients[field];
+      const vs = other !== null ? ` vs ${other.toFixed(lim.digits)} g / 100 g` : "";
+      reasons.push({ side: "b", gap: 3, text: `Extreme ${fa.label.toLowerCase()} in the other (${fa.display}${vs})` });
+    } else if (fb?.level === "extreme" && fa?.level !== "extreme") {
+      const other = a.nutrients[field];
+      const vs = other !== null ? ` vs ${other.toFixed(lim.digits)} g / 100 g` : "";
+      reasons.push({ side: "a", gap: 3, text: `Extreme ${fb.label.toLowerCase()} in the other (${fb.display}${vs})` });
+    }
+  }
+
+  // --- Verdict (weighted points — major risks outweigh minor wins) -------------
   const winsA = rows.filter((r) => r.winner === "a").length;
   const winsB = rows.filter((r) => r.winner === "b").length;
   const ties = rows.filter((r) => r.winner === "tie").length;
   const comparedRows = rows.filter((r) => r.winner !== "na").length;
 
+  const rowPoints = (side: "a" | "b") =>
+    rows.reduce((sum, r) => sum + (r.winner === side ? (ROW_WEIGHTS[r.key] ?? 1) : 0), 0);
+  /**
+   * Flag penalties: high −1, extreme −4. An extreme value that is also at
+   * least DOUBLE the other product's amount costs a further −4 (a "knockout":
+   * the amount is extreme even though a far lighter alternative exists).
+   */
+  const flagPenalty = (flags: NutrientFlag[], mine: ProductData["nutrients"], other: ProductData["nutrients"]) =>
+    flags.reduce((sum, f) => {
+      let p = f.level === "extreme" ? 4 : 1;
+      if (f.level === "extreme") {
+        const field = NUTRIENT_FIELD[f.key as keyof typeof NUTRIENT_FIELD];
+        const mv = mine[field];
+        const ov = other[field];
+        if (mv !== null && ov !== null && ov > 0 && mv >= 2 * ov) p += 4;
+      }
+      return sum + p;
+    }, 0);
+  const rawA = rowPoints("a") - flagPenalty(flagsA, a.nutrients, b.nutrients);
+  const rawB = rowPoints("b") - flagPenalty(flagsB, b.nutrients, a.nutrients);
+  // Display points are shifted so the lower side reads 0 — margins stay exact.
+  const base = Math.min(rawA, rawB, 0);
+  const pointsA = rawA - base;
+  const pointsB = rawB - base;
+
   let winner: "a" | "b" | "tie";
-  if (winsA !== winsB) {
-    winner = winsA > winsB ? "a" : "b";
+  if (rawA !== rawB) {
+    winner = rawA > rawB ? "a" : "b";
   } else if (scoreRow.winner === "a" || scoreRow.winner === "b") {
     winner = scoreRow.winner;
   } else {
@@ -373,6 +502,10 @@ export function compareProducts(a: ProductData, b: ProductData, profile: HealthP
     rows,
     winsA,
     winsB,
+    pointsA,
+    pointsB,
+    flagsA,
+    flagsB,
     ties,
     comparedRows,
     winner,
