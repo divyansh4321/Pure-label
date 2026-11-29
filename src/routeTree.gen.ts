@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CartAuditRouteImport } from './routes/cart-audit'
 import { Route as DatabaseRouteImport } from './routes/database'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ScanRouteImport } from './routes/scan'
@@ -25,6 +26,11 @@ const IndexRoute = IndexRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CartAuditRoute = CartAuditRouteImport.update({
+  id: '/cart-audit',
+  path: '/cart-audit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DatabaseRoute = DatabaseRouteImport.update({
@@ -56,6 +62,7 @@ const ProductCodeRoute = ProductCodeRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cart-audit': typeof CartAuditRoute
   '/database': typeof DatabaseRoute
   '/profile': typeof ProfileRoute
   '/scan': typeof ScanRoute
@@ -65,6 +72,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cart-audit': typeof CartAuditRoute
   '/database': typeof DatabaseRoute
   '/profile': typeof ProfileRoute
   '/scan': typeof ScanRoute
@@ -75,6 +83,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/cart-audit': typeof CartAuditRoute
   '/database': typeof DatabaseRoute
   '/profile': typeof ProfileRoute
   '/scan': typeof ScanRoute
@@ -86,6 +95,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/cart-audit'
     | '/database'
     | '/profile'
     | '/scan'
@@ -95,6 +105,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/cart-audit'
     | '/database'
     | '/profile'
     | '/scan'
@@ -104,6 +115,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/auth'
+    | '/cart-audit'
     | '/database'
     | '/profile'
     | '/scan'
@@ -114,6 +126,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
+  CartAuditRoute: typeof CartAuditRoute
   DatabaseRoute: typeof DatabaseRoute
   ProfileRoute: typeof ProfileRoute
   ScanRoute: typeof ScanRoute
@@ -135,6 +148,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cart-audit': {
+      id: '/cart-audit'
+      path: '/cart-audit'
+      fullPath: '/cart-audit'
+      preLoaderRoute: typeof CartAuditRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/database': {
@@ -178,6 +198,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
+  CartAuditRoute: CartAuditRoute,
   DatabaseRoute: DatabaseRoute,
   ProfileRoute: ProfileRoute,
   ScanRoute: ScanRoute,
