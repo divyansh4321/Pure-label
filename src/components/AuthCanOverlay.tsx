@@ -448,7 +448,7 @@ function AuthCanOverlay({
               {/* The form, standing on the label */}
               {phase === "form" && (
                 <div className="absolute inset-0 flex items-center justify-center p-4 sm:p-8">
-                  <div className="animate-fade-up max-h-full w-full max-w-sm overflow-y-auto rounded-xl border border-border bg-card p-5 shadow-xl sm:p-6">
+                  <div className="animate-fade-up max-h-full w-full max-w-sm overflow-y-auto rounded-xl border border-border bg-card p-5 shadow-xl [scrollbar-width:none] sm:p-6 [&::-webkit-scrollbar]:hidden">
                     <div className="flex items-center gap-2.5">
                       <span className="size-4 rounded-full bg-[#e61a27]" aria-hidden="true" />
                       <p className="font-mono text-[10px] tracking-[0.24em] text-muted-foreground uppercase">
