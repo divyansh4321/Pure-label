@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { History, Loader2, Search, ShieldCheck, UserCog } from "lucide-react";
+import { History, Loader2, Search, ShieldCheck, Smartphone, UserCog } from "lucide-react";
 import { BarcodeScanner } from "@/components/BarcodeScanner";
+import { PhoneScanPanel, PhoneScanSender } from "@/components/PhoneScan";
 import { ProductReport } from "@/components/ProductReport";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,10 +15,15 @@ import { useAuth } from "@/lib/auth";
 import { fetchScanHistory, recordScan } from "@/lib/cloud-sync";
 
 export const Route = createFileRoute("/scan")({
-  validateSearch: (search: Record<string, unknown>): { code?: string } => {
+  validateSearch: (search: Record<string, unknown>): { code?: string; join?: string } => {
     const raw = search["code"];
     const code = raw === undefined || raw === null ? "" : String(raw).replace(/[^0-9]/g, "");
-    return code ? { code } : {};
+    const rawJoin = search["join"];
+    const join = rawJoin === undefined || rawJoin === null ? "" : String(rawJoin);
+    return {
+      ...(code ? { code } : {}),
+      ...(/^[a-zA-Z0-9-]{8,64}$/.test(join) ? { join } : {}),
+    };
   },
 
 
@@ -47,7 +53,13 @@ const SAMPLES = [
 ];
 
 function ScanPage() {
-  const { code } = Route.useSearch();
+  const { code, join } = Route.useSearch();
+  // Opened from the desktop's QR code: this device is the camera.
+  if (join) return <PhoneScanSender sessionId={join} />;
+  return <ScanPageMain code={code} />;
+}
+
+function ScanPageMain({ code }: { code: string | undefined }) {
   const [barcode, setBarcode] = useState<string>(code ? String(code) : "");
   const [input, setInput] = useState("");
 
@@ -145,6 +157,16 @@ function ScanPage() {
                   </button>
                 ))}
               </div>
+            </CardContent>
+          </Card>
+
+          <Card className="animate-fade-up" style={{ animationDelay: "280ms" }}>
+            <CardHeader className="flex-row items-center gap-2 space-y-0">
+              <Smartphone className="size-4 text-muted-foreground" />
+              <CardTitle className="text-base">Use your phone's camera</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <PhoneScanPanel onBarcode={(c) => setBarcode(c)} />
             </CardContent>
           </Card>
 
