@@ -220,31 +220,68 @@ export async function auditCartItem(item: CartItemInput, profile: HealthProfile)
     swaps: [],
   };
 
-  const queryName = `${item.brand ?? ""} ${item.name}`.trim();
-  let candidates: ProductData[] = [];
-  try {
-    candidates = await searchProducts(queryName);
-    if (candidates.length === 0 && item.brand) {
-      candidates = await searchProducts(item.name);
-    }
-  } catch {
-    return { ...base, note: "Could not reach Open Food Facts to look this item up. Check your connection and try again." };
-  }
-  if (candidates.length === 0) {
-    return { ...base, note: "No product with this name exists in Open Food Facts yet, so it can't be scored." };
-  }
+  // Build a ladder of progressively shorter queries. The OFF search service
+  // requires EVERY token to match, so long marketing names ("... | Potato
+  // Chips", pack sizes like "26g", "(Tetra Pack)", descriptor words like
+  // "Homogenised") match nothing even when the product exists in OFF.
+  // Shorter queries built from the brand + distinctive word pairs find it;
+  // the similarity check below keeps the matching honest.
+  const cleanName = (item.name.split("|")[0] ?? item.name)
+    .replace(/\([^)]*\)/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+  const brand = (item.brand ?? "").trim();
+  const nameHasBrand = !!brand && normaliseName(cleanName).startsWith(normaliseName(brand));
+  const allWords = cleanName.split(" ").filter(Boolean);
+  // "Meaningful" words: drop pure pack-size / number tokens (26g, 510, 750ml…)
+  const meaningful = allWords.filter((w) => !/\d/.test(w));
+  const brandWord = nameHasBrand ? (meaningful[0] ?? brand) : brand;
+  const rest = nameHasBrand ? meaningful.slice(1) : meaningful;
+  const withBrand = (ws: string[]) => (brandWord ? [brandWord, ...ws] : ws).join(" ");
+  const queryName = (nameHasBrand || !brand ? cleanName : `${brand} ${cleanName}`).slice(0, 80);
+  const queries = [
+    queryName,
+    withBrand(rest.slice(0, 1)),
+    withBrand(rest.slice(0, 2)),
+    withBrand(rest.slice(0, 3)),
+    withBrand(rest.slice(1, 3)),
+    withBrand(rest.slice(2, 4)),
+    withBrand(rest.slice(3, 5)),
+  ]
+    .filter((q, i, arr) => q.trim().length > 1 && arr.indexOf(q) === i)
+    .map((q) => q.slice(0, 80));
 
   let best: ProductData | null = null;
   let bestSim = 0;
-  for (const cand of candidates) {
-    const sim = Math.max(
-      nameSimilarity(queryName, `${cand.brand} ${cand.name}`),
-      nameSimilarity(item.name, cand.name),
-    );
-    if (sim > bestSim) {
-      bestSim = sim;
-      best = cand;
+  let reached = false;
+  let sawCandidates = false;
+  for (const q of queries) {
+    let candidates: ProductData[] = [];
+    try {
+      candidates = await searchProducts(q);
+      reached = true;
+    } catch {
+      continue; // try the next query in the ladder
     }
+    if (candidates.length === 0) continue;
+    sawCandidates = true;
+    for (const cand of candidates) {
+      const sim = Math.max(
+        nameSimilarity(queryName, `${cand.brand} ${cand.name}`),
+        nameSimilarity(item.name, cand.name),
+      );
+      if (sim > bestSim) {
+        bestSim = sim;
+        best = cand;
+      }
+    }
+    if (bestSim >= MIN_MATCH_SIMILARITY) break;
+  }
+  if (!reached) {
+    return { ...base, note: "Could not reach Open Food Facts to look this item up. Check your connection and try again." };
+  }
+  if (!sawCandidates) {
+    return { ...base, note: "No product with this name exists in Open Food Facts yet, so it can't be scored." };
   }
   if (!best || bestSim < MIN_MATCH_SIMILARITY) {
     return {
