@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -136,6 +136,21 @@ function CartAuditPage() {
   const [auditing, setAuditing] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [results, setResults] = useState<CartItemAudit[] | null>(null);
+  const receiptAnchorRef = useRef<HTMLDivElement>(null);
+
+  /* When the report lands, bring the receipt printer to the top of the
+     screen so the whole print is watched without scrolling. */
+  useEffect(() => {
+    if (!results) return;
+    const t = setTimeout(() => {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      receiptAnchorRef.current?.scrollIntoView({
+        behavior: reduced ? "auto" : "smooth",
+        block: "start",
+      });
+    }, 150);
+    return () => clearTimeout(t);
+  }, [results]);
 
   const effectivePlatform: CartPlatform =
     platformChoice !== "auto" ? platformChoice : (detectedPlatform ?? "blinkit");
@@ -508,7 +523,8 @@ function CartAuditPage() {
 
           {results && summary && (
             <div className="space-y-6">
-              <CartReceipt
+              <div ref={receiptAnchorRef} className="scroll-mt-20">
+                <CartReceipt
                 platformLabel={PLATFORM_LABEL[effectivePlatform]}
                 verdict={summary.score !== null ? verdictFor(summary.score) : null}
                 score={summary.score}
@@ -519,7 +535,8 @@ function CartAuditPage() {
                 totalValueInr={summary.totalValueInr}
                 bands={bands}
                 lines={sortedResults}
-              />
+                />
+              </div>
 
               {sortedResults.map((r, i) => (
                 <Card

@@ -183,7 +183,7 @@ export function CartReceipt({
         style={{ "--emerge-duration": `${stampDelay}ms` } as React.CSSProperties}
       >
         <div
-          className="relative z-10 mx-auto -mt-2.5 w-[min(460px,92vw)] px-6 pt-6 pb-6 font-mono text-[13px] leading-relaxed text-zinc-900"
+          className="relative z-10 mx-auto -mt-2.5 w-[min(460px,92vw)] px-6 pt-5 pb-5 font-mono text-[13px] leading-relaxed text-zinc-900"
           style={{
             clipPath: TORN_EDGE,
             transform: "rotateX(2deg)",
@@ -296,12 +296,12 @@ export function CartReceipt({
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-[13px] font-bold tracking-[0.2em]">CART SCORE</p>
-                    <p className="mt-1 font-display text-[32px] leading-none font-bold tabular-nums">
+                    <p className="mt-1 font-display text-[30px] leading-none font-bold tabular-nums">
                       {score}/100
                     </p>
                   </div>
                   <div
-                    className={`score-stamp pointer-events-none relative flex size-[92px] shrink-0 rotate-[-10deg] flex-col items-center justify-center rounded-full border-[3px] bg-[#fffef9]/85 text-center shadow-md ${stamp.tone}`}
+                    className={`score-stamp pointer-events-none relative flex size-[84px] shrink-0 rotate-[-10deg] flex-col items-center justify-center rounded-full border-[3px] bg-[#fffef9]/85 text-center shadow-md ${stamp.tone}`}
                     style={{ animationDelay: `${stampDelay}ms` }}
                     role="img"
                     aria-label={`Cart verdict: ${stamp.word}, score ${score} out of 100`}
@@ -331,7 +331,7 @@ export function CartReceipt({
           {/* Barcode + sign-off */}
           <Line delay={score !== null ? stampDelay + 260 : totalsDelay + 320} className="mt-3 text-center">
             <p className="text-[11px] tracking-[0.3em] text-zinc-600">*** THANK YOU ***</p>
-            <div className="mt-3 flex h-11 items-stretch justify-center gap-[2px]" aria-hidden="true">
+            <div className="mt-2 flex h-9 items-stretch justify-center gap-[2px]" aria-hidden="true">
               {bars.map((w, i) => (
                 <span
                   key={i}
