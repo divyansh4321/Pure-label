@@ -26,6 +26,45 @@ const SEVERITY_STYLE = {
   low: "border-border bg-secondary",
 } as const;
 
+/* The verdict stamp that slams onto the packet when the report opens —
+   same family as the intro's VERIFIED stamp. Word + ink colour follow
+   the report's band: clean = SAFE (green), moderate = CAUTION (amber),
+   poor = AVOID (red). */
+const STAMP_BY_BAND = {
+  clean: { word: "SAFE", tone: "border-safe text-safe" },
+  moderate: { word: "CAUTION", tone: "border-warn text-warn" },
+  poor: { word: "AVOID", tone: "border-destructive text-destructive" },
+} as const;
+
+function VerdictStamp({
+  band,
+  score,
+  className,
+}: {
+  band: Report["band"];
+  score: number;
+  className: string;
+}) {
+  const stamp = STAMP_BY_BAND[band];
+  return (
+    <div
+      className={`score-stamp pointer-events-none flex rotate-[-10deg] flex-col items-center justify-center rounded-full border-[3px] bg-card/90 text-center shadow-md backdrop-blur-[1px] ${stamp.tone} ${className}`}
+      role="img"
+      aria-label={`Verdict: ${stamp.word}, score ${score} out of 100`}
+    >
+      <span
+        className="pointer-events-none absolute inset-1 rounded-full border border-current opacity-60"
+        aria-hidden="true"
+      />
+      <span className="font-mono text-[7px] font-semibold tracking-[0.22em]">PURELABEL</span>
+      <span className="font-display text-[19px] leading-tight font-bold tracking-wide">
+        {stamp.word}
+      </span>
+      <span className="font-mono text-[10px] font-semibold">{score}/100</span>
+    </div>
+  );
+}
+
 const SEVERITY_LABEL = { high: "High risk", moderate: "Moderate", low: "Low" } as const;
 
 function Stat({ label, value, ratio }: { label: string; value: string; ratio?: number | null }) {
@@ -65,18 +104,38 @@ export function ProductReport({
 
   return (
     <div className="space-y-6">
-      <Card className="animate-pop-in overflow-hidden">
+      <Card className="animate-pop-in relative overflow-hidden">
         <div className="flex flex-col gap-6 p-6 md:flex-row md:items-center">
           <div className="flex flex-1 items-start gap-4">
             {product.imageUrl ? (
-              <img
-                src={product.imageUrl}
-                alt={product.name}
-                loading="lazy"
-                decoding="async"
-                className="size-24 shrink-0 rounded-lg border border-border bg-secondary object-contain p-1"
+              /* The packet drops onto the lab table; the stamp slams onto
+                 its corner a beat later and the packet jolts. Keyed by
+                 barcode so a new product replays the entrance. */
+              <div key={product.barcode} className="packet-jolt relative shrink-0 self-start">
+                <img
+                  src={product.imageUrl}
+                  alt={product.name}
+                  loading="lazy"
+                  decoding="async"
+                  className="packet-drop size-24 rounded-lg border border-border bg-secondary object-contain p-1"
+                />
+                <div
+                  className="packet-shadow absolute -bottom-2 left-1/2 h-2.5 w-20 rounded-full bg-black blur-[5px]"
+                  aria-hidden="true"
+                />
+                <VerdictStamp
+                  band={report.band}
+                  score={report.score}
+                  className="absolute -right-5 -bottom-5 z-10 size-[92px]"
+                />
+              </div>
+            ) : (
+              <VerdictStamp
+                band={report.band}
+                score={report.score}
+                className="absolute -top-3 right-4 z-10 size-[92px]"
               />
-            ) : null}
+            )}
             <div className="min-w-0">
               <p className="text-eyebrow text-muted-foreground">{product.brand || "Unbranded"}</p>
               <h2 className="mt-1 text-2xl leading-tight font-semibold">{product.name}</h2>
@@ -91,7 +150,9 @@ export function ProductReport({
         </div>
       </Card>
 
-      <RadarCard product={product} />
+      {/* The rest of the report unfolds out of the packet. */}
+      <div className="report-unfold space-y-6">
+        <RadarCard product={product} />
 
       <ReactionCard product={product} profile={profile} />
 
@@ -306,6 +367,7 @@ export function ProductReport({
           </CardContent>
         </Card>
       )}
+      </div>
     </div>
   );
 }

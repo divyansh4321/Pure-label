@@ -850,3 +850,122 @@ html.intro-lock .animate-slide-in-left {
     animation: none;
   }
 }
+
+/* --- Product report entrance: the packet drop + the verdict stamp --- */
+
+/* The product packet falls onto the lab table and lands with a squash. */
+@keyframes packet-drop {
+  0% {
+    transform: translateY(-52px) rotate(-4deg) scale(1, 1);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  72% {
+    transform: translateY(0) rotate(0deg) scale(1, 1);
+  }
+  84% {
+    transform: translateY(1px) rotate(0deg) scale(1.04, 0.92);
+  }
+  100% {
+    transform: translateY(0) rotate(0deg) scale(1, 1);
+    opacity: 1;
+  }
+}
+
+.packet-drop {
+  animation: packet-drop 0.5s cubic-bezier(0.5, 0, 0.9, 0.5) 0.15s both;
+}
+
+/* Its shadow rushes up to meet it and spreads on landing. */
+@keyframes packet-shadow {
+  0% {
+    transform: translateX(-50%) scaleX(0.35);
+    opacity: 0.08;
+  }
+  72% {
+    transform: translateX(-50%) scaleX(1);
+    opacity: 0.38;
+  }
+  84% {
+    transform: translateX(-50%) scaleX(1.12);
+    opacity: 0.42;
+  }
+  100% {
+    transform: translateX(-50%) scaleX(1);
+    opacity: 0.35;
+  }
+}
+
+.packet-shadow {
+  animation: packet-shadow 0.5s ease-out 0.15s both;
+}
+
+/* The verdict stamp slams down onto the packet, oversized and fading in
+   only as it falls, settling at a slight angle like a real rubber stamp. */
+@keyframes stamp-slam {
+  0% {
+    opacity: 0;
+    transform: rotate(-32deg) scale(2.4);
+  }
+  55% {
+    opacity: 1;
+    transform: rotate(-9deg) scale(0.93);
+  }
+  78% {
+    transform: rotate(-11.5deg) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-10deg) scale(1);
+  }
+}
+
+.score-stamp {
+  animation: stamp-slam 0.38s cubic-bezier(0.2, 0.9, 0.3, 1) 0.8s both;
+}
+
+/* The packet jolts when the stamp hits it. */
+@keyframes packet-jolt {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: translateY(2.5px);
+  }
+  65% {
+    transform: translateY(-1px);
+  }
+}
+
+.packet-jolt {
+  animation: packet-jolt 0.22s ease-out 0.86s both;
+}
+
+/* …and the rest of the report unfolds out of the packet. */
+@keyframes report-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.report-unfold {
+  animation: report-unfold 0.5s ease-out 0.5s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .packet-drop,
+  .packet-shadow,
+  .score-stamp,
+  .packet-jolt,
+  .report-unfold {
+    animation: none;
+  }
+}
