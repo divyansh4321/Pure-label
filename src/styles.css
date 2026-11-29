@@ -1278,3 +1278,261 @@ html.intro-lock .animate-slide-in-left {
     display: none;
   }
 }
+
+/* --- Knockout duel: the Compare verdict as a packet fight ---
+   Both packets slide in, bump heads (spark), the loser wobbles,
+   falls flat on its back with stars circling, and the winner
+   bounces as its stamp lands. One object, one action, ~3.5 s. */
+
+@keyframes duel-enter-l {
+  0% {
+    transform: translateX(-190px);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  78% {
+    transform: translateX(7px);
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.duel-enter-l {
+  animation: duel-enter-l 0.55s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+
+@keyframes duel-enter-r {
+  0% {
+    transform: translateX(190px);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  78% {
+    transform: translateX(-7px);
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.duel-enter-r {
+  animation: duel-enter-r 0.55s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+
+/* the head bump: lean in, recoil */
+@keyframes duel-bump-l {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  35% {
+    transform: translateX(11px) rotate(2.5deg);
+  }
+  65% {
+    transform: translateX(-4px) rotate(-1deg);
+  }
+}
+
+.duel-bump-l {
+  animation: duel-bump-l 0.38s ease-out 0.58s both;
+}
+
+@keyframes duel-bump-r {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  35% {
+    transform: translateX(-11px) rotate(-2.5deg);
+  }
+  65% {
+    transform: translateX(4px) rotate(1deg);
+  }
+}
+
+.duel-bump-r {
+  animation: duel-bump-r 0.38s ease-out 0.58s both;
+}
+
+@keyframes duel-spark {
+  0% {
+    transform: translateX(-50%) scale(0) rotate(0deg);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-50%) scale(1.25) rotate(14deg);
+    opacity: 0;
+  }
+}
+
+.duel-spark {
+  opacity: 0;
+  animation: duel-spark 0.34s ease-out 0.8s both;
+}
+
+/* the loser's dizzy wobble */
+@keyframes duel-wobble {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  18% {
+    transform: rotate(-5.5deg);
+  }
+  38% {
+    transform: rotate(4.5deg);
+  }
+  58% {
+    transform: rotate(-3.2deg);
+  }
+  78% {
+    transform: rotate(1.8deg);
+  }
+}
+
+.duel-wobble {
+  transform-origin: 50% 100%;
+  animation: duel-wobble 0.72s ease-in-out 1.04s both;
+}
+
+@keyframes duel-wobble-gentle {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(-2.6deg);
+  }
+  65% {
+    transform: rotate(2deg);
+  }
+}
+
+.duel-wobble-gentle {
+  transform-origin: 50% 100%;
+  animation: duel-wobble-gentle 0.6s ease-in-out 1.04s both;
+}
+
+/* …and down it goes: flat on its back, one bounce on landing */
+@keyframes duel-fall {
+  0% {
+    transform: rotateX(0deg) translateY(0);
+  }
+  62% {
+    transform: rotateX(-79deg) translateY(3px);
+  }
+  80% {
+    transform: rotateX(-68deg) translateY(5px);
+  }
+  100% {
+    transform: rotateX(-74deg) translateY(5px);
+  }
+}
+
+.duel-fall {
+  animation: duel-fall 0.6s cubic-bezier(0.5, 0, 0.8, 0.6) 1.84s both;
+}
+
+/* its shadow stretches as it lands flat */
+@keyframes duel-shadow-flat {
+  0% {
+    transform: scaleX(1) scaleY(1);
+  }
+  100% {
+    transform: scaleX(1.5) scaleY(0.72);
+  }
+}
+
+.duel-shadow-flat {
+  animation: duel-shadow-flat 0.6s ease-out 1.84s both;
+}
+
+/* stars circle the fallen packet */
+.duel-stars {
+  opacity: 0;
+  animation: duel-stars-in 0.4s ease-out 2.52s both;
+}
+
+@keyframes duel-stars-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes duel-stars-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.duel-stars-spin {
+  animation: duel-stars-spin 3.4s linear infinite;
+}
+
+/* the winner's happy bounces (with landing squash) */
+@keyframes duel-winner-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  12% {
+    transform: translateY(0) scale(1.05, 0.93);
+  }
+  30% {
+    transform: translateY(-16px) scale(0.98, 1.03);
+  }
+  48% {
+    transform: translateY(0) scale(1.04, 0.95);
+  }
+  62% {
+    transform: translateY(-9px) scale(0.99, 1.02);
+  }
+  78% {
+    transform: translateY(0) scale(1.02, 0.97);
+  }
+  90% {
+    transform: translateY(-4px) scale(1, 1);
+  }
+}
+
+.duel-winner-bounce {
+  animation: duel-winner-bounce 0.95s ease-out 2.5s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duel-enter-l,
+  .duel-enter-r,
+  .duel-bump-l,
+  .duel-bump-r,
+  .duel-wobble,
+  .duel-wobble-gentle,
+  .duel-winner-bounce,
+  .duel-stars-spin {
+    animation: none;
+  }
+  .duel-spark {
+    display: none;
+  }
+  .duel-fall {
+    animation: none;
+    transform: rotateX(-74deg) translateY(5px);
+  }
+  .duel-shadow-flat {
+    animation: none;
+    transform: scaleX(1.5) scaleY(0.72);
+  }
+  .duel-stars {
+    animation: none;
+    opacity: 1;
+  }
+}
