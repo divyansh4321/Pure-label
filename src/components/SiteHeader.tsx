@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { displayNameOf, useAuth } from "@/lib/auth";
+import { useAuthOverlay } from "@/components/AuthCanOverlay";
 import { Logo } from "@/components/Logo";
 
 const links = [
@@ -24,6 +25,7 @@ const links = [
 
 function AccountArea() {
   const { user, loading, signOut } = useAuth();
+  const { openAuth } = useAuthOverlay();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -32,14 +34,20 @@ function AccountArea() {
   if (!user) {
     return (
       <div className="flex items-center gap-1.5">
-        <Link
-          to="/auth"
+        <button
+          type="button"
+          onClick={() => openAuth("signin")}
           className="underline-sweep hidden px-2 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground sm:block"
         >
           Sign in
-        </Link>
-        <Button asChild size="sm" variant="outline" className="hover-press rounded-full font-normal">
-          <Link to="/auth">Create account</Link>
+        </button>
+        <Button
+          size="sm"
+          variant="outline"
+          className="hover-press rounded-full font-normal"
+          onClick={() => openAuth("signup")}
+        >
+          Create account
         </Button>
       </div>
     );

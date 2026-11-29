@@ -651,3 +651,157 @@ html.intro-lock .animate-slide-in-left {
 .intro-shake {
   animation: intro-shake 0.13s linear both;
 }
+
+/* --- Auth can overlay (sign-in delivered by a Diet Coke can) --- */
+
+@keyframes overlay-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.overlay-fade {
+  animation: overlay-fade 0.3s ease-out both;
+}
+
+/* Three hops from the bottom of the screen to the centre, growing with
+   each hop, squash on every landing. */
+@keyframes can-journey {
+  0% {
+    transform: translateY(36vh) scale(0.45, 0.45) rotate(0deg);
+  }
+  9% {
+    transform: translateY(36.5vh) scale(0.53, 0.38) rotate(0deg);
+  }
+  24% {
+    transform: translateY(21vh) scale(0.58, 0.62) rotate(-3deg);
+  }
+  36% {
+    transform: translateY(30vh) scale(0.68, 0.58) rotate(0deg);
+  }
+  50% {
+    transform: translateY(11vh) scale(0.78, 0.84) rotate(2.5deg);
+  }
+  62% {
+    transform: translateY(19vh) scale(0.92, 0.78) rotate(0deg);
+  }
+  76% {
+    transform: translateY(-3vh) scale(0.98, 1.02) rotate(-2deg);
+  }
+  88% {
+    transform: translateY(3vh) scale(1.05, 0.95) rotate(0deg);
+  }
+  100% {
+    transform: translateY(1vh) scale(1, 1) rotate(0deg);
+  }
+}
+
+.can-journey {
+  animation: can-journey 1.45s cubic-bezier(0.37, 0, 0.63, 1) both;
+}
+
+/* The can's floor shadow: spreads on landing, shrinks and fades mid-air. */
+@keyframes can-shadow {
+  0%,
+  100% {
+    transform: translateX(-50%) scaleX(1);
+    opacity: 0.45;
+  }
+  9% {
+    transform: translateX(-50%) scaleX(1.15);
+    opacity: 0.55;
+  }
+  24%,
+  76% {
+    transform: translateX(-50%) scaleX(0.55);
+    opacity: 0.22;
+  }
+  36%,
+  88% {
+    transform: translateX(-50%) scaleX(1.05);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translateX(-50%) scaleX(0.5);
+    opacity: 0.2;
+  }
+  62% {
+    transform: translateX(-50%) scaleX(1.1);
+    opacity: 0.52;
+  }
+}
+
+.can-shadow {
+  animation: can-shadow 1.45s cubic-bezier(0.37, 0, 0.63, 1) both;
+}
+
+/* The can squashes away as the sheet takes its place. */
+@keyframes can-into-sheet {
+  from {
+    opacity: 1;
+    transform: scale(1, 1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.12, 0.9);
+  }
+}
+
+.can-into-sheet {
+  animation: can-into-sheet 0.4s ease-in both;
+}
+
+/* The label unrolls sideways from a can-width strip to the full sheet. */
+@keyframes sheet-reveal {
+  from {
+    clip-path: inset(9% calc(50% - 72px) 9% calc(50% - 72px) round 8px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 8px);
+  }
+}
+
+.sheet-reveal {
+  animation: sheet-reveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* The paper rolls ride the unrolling edges outward. */
+@keyframes roll-left {
+  from {
+    left: calc(50% - 84px);
+  }
+  to {
+    left: -12px;
+  }
+}
+
+.roll-left {
+  animation: roll-left 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes roll-right {
+  from {
+    right: calc(50% - 84px);
+  }
+  to {
+    right: -12px;
+  }
+}
+
+.roll-right {
+  animation: roll-right 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .can-journey,
+  .can-shadow,
+  .can-into-sheet,
+  .sheet-reveal,
+  .roll-left,
+  .roll-right {
+    animation: none;
+  }
+}

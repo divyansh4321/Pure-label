@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { IntroLoader } from "@/components/IntroLoader";
+import { AuthOverlayProvider } from "@/components/AuthCanOverlay";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/auth";
@@ -137,23 +138,25 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        {/* The intro veil lives outside the page-transition wrapper: the
-            wrapper's transform would otherwise become the veil's fixed
-            positioning context and break its layout. */}
-        {pathname === "/" && <IntroLoader />}
-        <div className="flex min-h-screen flex-col">
-          <SiteHeader />
-          <main className="flex-1">
-            {/* Keyed by pathname so every navigation remounts the wrapper
-                and replays the page-opening animation. Header and footer
-                stay outside it and remain perfectly still. */}
-            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-            <div key={pathname} className="animate-page-in">
-              <Outlet />
-            </div>
-          </main>
-          <SiteFooter />
-        </div>
+        <AuthOverlayProvider>
+          {/* The intro veil lives outside the page-transition wrapper: the
+              wrapper's transform would otherwise become the veil's fixed
+              positioning context and break its layout. */}
+          {pathname === "/" && <IntroLoader />}
+          <div className="flex min-h-screen flex-col">
+            <SiteHeader />
+            <main className="flex-1">
+              {/* Keyed by pathname so every navigation remounts the wrapper
+                  and replays the page-opening animation. Header and footer
+                  stay outside it and remain perfectly still. */}
+              {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+              <div key={pathname} className="animate-page-in">
+                <Outlet />
+              </div>
+            </main>
+            <SiteFooter />
+          </div>
+        </AuthOverlayProvider>
       </AuthProvider>
       <Toaster />
     </QueryClientProvider>
