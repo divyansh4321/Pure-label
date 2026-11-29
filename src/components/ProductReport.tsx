@@ -12,6 +12,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { buyLinks } from "@/lib/buy";
 import { RadarCard } from "./RadarCard";
+import { ReactionCard } from "./ReactionCard";
 import { ScoreDial } from "./ScoreDial";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -91,6 +92,8 @@ export function ProductReport({
       </Card>
 
       <RadarCard product={product} />
+
+      <ReactionCard product={product} profile={profile} />
 
       {report.alerts.length > 0 && (
         <Card className="animate-fade-up border-destructive/45 bg-destructive/6" style={{ animationDelay: "120ms" }}>
